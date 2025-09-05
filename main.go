@@ -1,7 +1,16 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
+
+func tokenize(input string) []string {
+	// super naive first attempt - just split on spaces
+	return strings.Fields(input)
+}
 
 func main() {
-	fmt.Println("hello from crisp")
+	src := "let x = 5 + 3"
+	fmt.Println(tokenize(src))
 }
