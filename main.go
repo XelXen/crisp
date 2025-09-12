@@ -15,21 +15,41 @@ func tokenize(input string) []string {
 			cur.Reset()
 		}
 	}
-	for _, r := range input {
+	i := 0
+	runes := []rune(input)
+	for i < len(runes) {
+		r := runes[i]
+		if r == '"' {
+			flush()
+			j := i + 1
+			for j < len(runes) && runes[j] != '"' {
+				j++
+			}
+			// BUG: if no closing quote, j runs off end; also no escapes
+			if j < len(runes) {
+				toks = append(toks, string(runes[i:j+1]))
+				i = j + 1
+			} else {
+				toks = append(toks, string(runes[i:]))
+				i = j
+			}
+			continue
+		}
 		if unicode.IsSpace(r) {
 			flush()
-		} else if strings.ContainsRune("=+*-/()", r) {
+		} else if strings.ContainsRune("=+*-/(),;{}", r) {
 			flush()
 			toks = append(toks, string(r))
 		} else {
 			cur.WriteRune(r)
 		}
+		i++
 	}
 	flush()
 	return toks
 }
 
 func main() {
-	src := "let x = 5 + 3 * (2 - 1)"
+	src := `let name = "crisp lang" + "!"`
 	fmt.Println(tokenize(src))
 }
