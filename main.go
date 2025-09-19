@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -11,7 +12,13 @@ func tokenize(input string) []string {
 	var cur strings.Builder
 	flush := func() {
 		if cur.Len() > 0 {
-			toks = append(toks, cur.String())
+			s := cur.String()
+			// try to normalize numbers early (naive)
+			if _, err := strconv.ParseFloat(s, 64); err == nil {
+				toks = append(toks, "NUM:"+s)
+			} else {
+				toks = append(toks, s)
+			}
 			cur.Reset()
 		}
 	}
@@ -25,7 +32,6 @@ func tokenize(input string) []string {
 			for j < len(runes) && runes[j] != '"' {
 				j++
 			}
-			// BUG: if no closing quote, j runs off end; also no escapes
 			if j < len(runes) {
 				toks = append(toks, string(runes[i:j+1]))
 				i = j + 1
@@ -50,6 +56,6 @@ func tokenize(input string) []string {
 }
 
 func main() {
-	src := `let name = "crisp lang" + "!"`
+	src := "let pi = 3.14 + 2"
 	fmt.Println(tokenize(src))
 }
