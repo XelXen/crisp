@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 	"unicode"
 )
@@ -12,18 +11,12 @@ func tokenize(input string) []string {
 	var cur strings.Builder
 	flush := func() {
 		if cur.Len() > 0 {
-			s := cur.String()
-			// try to normalize numbers early (naive)
-			if _, err := strconv.ParseFloat(s, 64); err == nil {
-				toks = append(toks, "NUM:"+s)
-			} else {
-				toks = append(toks, s)
-			}
+			toks = append(toks, cur.String())
 			cur.Reset()
 		}
 	}
-	i := 0
 	runes := []rune(input)
+	i := 0
 	for i < len(runes) {
 		r := runes[i]
 		if r == '"' {
@@ -43,12 +36,16 @@ func tokenize(input string) []string {
 		}
 		if unicode.IsSpace(r) {
 			flush()
-		} else if strings.ContainsRune("=+*-/(),;{}", r) {
+			i++
+			continue
+		}
+		if strings.ContainsRune("=+*-/<>!(),;{}", r) {
 			flush()
 			toks = append(toks, string(r))
-		} else {
-			cur.WriteRune(r)
+			i++
+			continue
 		}
+		cur.WriteRune(r)
 		i++
 	}
 	flush()
@@ -56,6 +53,7 @@ func tokenize(input string) []string {
 }
 
 func main() {
-	src := "let pi = 3.14 + 2"
-	fmt.Println(tokenize(src))
+	for _, s := range []string{"x < 5", "y > 2", "z = 1"} {
+		fmt.Println(tokenize(s))
+	}
 }
