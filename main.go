@@ -39,6 +39,16 @@ func tokenize(input string) []string {
 			i++
 			continue
 		}
+		// two-char operators
+		if i+1 < len(runes) {
+			two := string(runes[i : i+2])
+			if two == "==" || two == "!=" || two == "<=" || two == ">=" {
+				flush()
+				toks = append(toks, two)
+				i += 2
+				continue
+			}
+		}
 		if strings.ContainsRune("=+*-/<>!(),;{}", r) {
 			flush()
 			toks = append(toks, string(r))
@@ -53,7 +63,7 @@ func tokenize(input string) []string {
 }
 
 func main() {
-	for _, s := range []string{"x < 5", "y > 2", "z = 1"} {
+	for _, s := range []string{"x == 5", "y != 2", "a <= b", "c >= d"} {
 		fmt.Println(tokenize(s))
 	}
 }
