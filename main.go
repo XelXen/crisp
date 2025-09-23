@@ -6,12 +6,22 @@ import (
 	"unicode"
 )
 
+var keywords = map[string]bool{
+	"let": true, "if": true, "else": true,
+	"fn": true, "true": true, "false": true, "nil": true,
+}
+
 func tokenize(input string) []string {
 	var toks []string
 	var cur strings.Builder
 	flush := func() {
 		if cur.Len() > 0 {
-			toks = append(toks, cur.String())
+			s := cur.String()
+			if keywords[s] {
+				toks = append(toks, "KW:"+s)
+			} else {
+				toks = append(toks, s)
+			}
 			cur.Reset()
 		}
 	}
@@ -39,7 +49,6 @@ func tokenize(input string) []string {
 			i++
 			continue
 		}
-		// two-char operators
 		if i+1 < len(runes) {
 			two := string(runes[i : i+2])
 			if two == "==" || two == "!=" || two == "<=" || two == ">=" {
@@ -63,7 +72,6 @@ func tokenize(input string) []string {
 }
 
 func main() {
-	for _, s := range []string{"x == 5", "y != 2", "a <= b", "c >= d"} {
-		fmt.Println(tokenize(s))
-	}
+	fmt.Println(tokenize(`let x = 5
+if x == 5 { x } else { nil }`))
 }
