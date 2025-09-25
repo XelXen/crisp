@@ -3,6 +3,13 @@ package main
 import "fmt"
 
 func main() {
-	t := Token{Type: LET, Literal: "let"}
-	fmt.Println(t, LookupIdent("if"), LookupIdent("foo"))
+	input := `let x = 5 + 10;`
+	l := NewLexer(input)
+	for {
+		tok := l.NextToken()
+		fmt.Println(tok)
+		if tok.Type == EOF {
+			break
+		}
+	}
 }
