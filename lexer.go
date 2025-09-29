@@ -51,10 +51,24 @@ func (l *Lexer) NextToken() Token {
 		tok = newToken(SLASH, l.ch)
 	case '*':
 		tok = newToken(ASTERISK, l.ch)
+	case '%':
+		tok = newToken(PERCENT, l.ch)
 	case '<':
-		tok = newToken(LT, l.ch)
+		if l.peekChar() == '=' {
+			ch := l.ch
+			l.readChar()
+			tok = Token{Type: LTE, Literal: string(ch) + string(l.ch)}
+		} else {
+			tok = newToken(LT, l.ch)
+		}
 	case '>':
-		tok = newToken(GT, l.ch)
+		if l.peekChar() == '=' {
+			ch := l.ch
+			l.readChar()
+			tok = Token{Type: GTE, Literal: string(ch) + string(l.ch)}
+		} else {
+			tok = newToken(GT, l.ch)
+		}
 	case ';':
 		tok = newToken(SEMICOLON, l.ch)
 	case ',':
