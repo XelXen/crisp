@@ -3,13 +3,9 @@ package main
 import "fmt"
 
 func main() {
-	input := `let x = 5 + 10;`
+	input := `let x = 2 + 3 * 4;`
 	l := NewLexer(input)
-	for {
-		tok := l.NextToken()
-		fmt.Println(tok)
-		if tok.Type == EOF {
-			break
-		}
-	}
+	p := NewParser(l)
+	prog := p.ParseProgram()
+	fmt.Println(prog.String())
 }
