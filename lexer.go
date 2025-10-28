@@ -128,7 +128,11 @@ func (l *Lexer) readIdentifier() string {
 
 func (l *Lexer) readNumber() string {
 	pos := l.position
-	for isDigit(l.ch) || l.ch == '.' {
+	seenDot := false
+	for isDigit(l.ch) || (l.ch == '.' && !seenDot) {
+		if l.ch == '.' {
+			seenDot = true
+		}
 		l.readChar()
 	}
 	return l.input[pos:l.position]
