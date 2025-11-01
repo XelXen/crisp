@@ -3,10 +3,9 @@ package main
 import "fmt"
 
 func main() {
-	for _, src := range []string{`2 + 3 * 4;`, `(2 + 3) * 4;`, `10 - 2 / 2;`} {
-		p := NewParser(NewLexer(src))
-		prog := p.ParseProgram()
-		env := map[string]float64{}
-		fmt.Println(src, "=>", Eval(prog, env))
-	}
+	src := `let x = 5; x = x + 2; x * 2;`
+	p := NewParser(NewLexer(src))
+	prog := p.ParseProgram()
+	fmt.Println(prog.String())
+	fmt.Println(Eval(prog, map[string]float64{}))
 }

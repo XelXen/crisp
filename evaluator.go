@@ -12,6 +12,10 @@ func Eval(node Node, env map[string]float64) float64 {
 		v := Eval(n.Value, env)
 		env[n.Name] = v
 		return v
+	case *AssignStatement:
+		v := Eval(n.Value, env)
+		env[n.Name] = v
+		return v
 	case *ExprStatement:
 		return Eval(n.Expr, env)
 	case *NumberLit:

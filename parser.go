@@ -61,7 +61,21 @@ func (p *Parser) parseStmt() Statement {
 	if p.cur.Type == LET {
 		return p.parseLet()
 	}
+	if p.cur.Type == IDENT && p.peek.Type == ASSIGN {
+		return p.parseAssign()
+	}
 	return p.parseExprStmt()
+}
+
+func (p *Parser) parseAssign() Statement {
+	name := p.cur.Literal
+	p.next() // name
+	p.next() // =
+	expr := p.parseExpr(LOWEST)
+	if p.peek.Type == SEMICOLON {
+		p.next()
+	}
+	return &AssignStatement{Name: name, Value: expr}
 }
 
 func (p *Parser) parseLet() Statement {
