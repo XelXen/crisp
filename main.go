@@ -2,10 +2,21 @@ package main
 
 import "fmt"
 
-func main() {
-	src := `let x = 5; x = x + 2; x * 2;`
+func run(src string) {
 	p := NewParser(NewLexer(src))
 	prog := p.ParseProgram()
-	fmt.Println(prog.String())
-	fmt.Println(Eval(prog, map[string]float64{}))
+	if len(p.Errors()) > 0 {
+		fmt.Println("parse errors:", p.Errors())
+		return
+	}
+	env := map[string]Object{}
+	fmt.Println(Eval(prog, env).Inspect())
+}
+
+func main() {
+	run(`let x = 2 + 3 * 4; x;`)
+	run(`!true;`)
+	run(`-5 + 10;`)
+	run(`"foo" + "bar";`)
+	run(`3 < 5;`)
 }

@@ -67,21 +67,9 @@ func (p *Parser) parseStmt() Statement {
 	return p.parseExprStmt()
 }
 
-func (p *Parser) parseAssign() Statement {
-	name := p.cur.Literal
-	p.next() // name
-	p.next() // =
-	expr := p.parseExpr(LOWEST)
-	if p.peek.Type == SEMICOLON {
-		p.next()
-	}
-	return &AssignStatement{Name: name, Value: expr}
-}
-
 func (p *Parser) parseLet() Statement {
 	p.next()
 	name := p.cur.Literal
-	// expect =
 	if p.peek.Type != ASSIGN {
 		p.errors = append(p.errors, "expected = after let name")
 		return nil
@@ -89,10 +77,21 @@ func (p *Parser) parseLet() Statement {
 	p.next()
 	p.next()
 	expr := p.parseExpr(LOWEST)
-	for p.peek.Type == SEMICOLON {
+	if p.peek.Type == SEMICOLON {
 		p.next()
 	}
 	return &LetStatement{Name: name, Value: expr}
+}
+
+func (p *Parser) parseAssign() Statement {
+	name := p.cur.Literal
+	p.next()
+	p.next()
+	expr := p.parseExpr(LOWEST)
+	if p.peek.Type == SEMICOLON {
+		p.next()
+	}
+	return &AssignStatement{Name: name, Value: expr}
 }
 
 func (p *Parser) parseExprStmt() Statement {
@@ -109,8 +108,21 @@ func (p *Parser) parseExpr(prec int) Expression {
 	case NUMBER:
 		v, _ := strconv.ParseFloat(p.cur.Literal, 64)
 		left = &NumberLit{Value: v}
+	case STRING:
+		left = &StringLit{Value: p.cur.Literal}
+	case TRUE:
+		left = &BoolLit{Value: true}
+	case FALSE:
+		left = &BoolLit{Value: false}
+	case NIL:
+		left = &NilLit{}
 	case IDENT:
 		left = &Ident{Name: p.cur.Literal}
+	case BANG, MINUS:
+		op := p.cur.Literal
+		p.next()
+		right := p.parseExpr(PREFIX)
+		left = &PrefixExpr{Op: op, Right: right}
 	case LPAREN:
 		p.next()
 		left = p.parseExpr(LOWEST)
@@ -120,18 +132,21 @@ func (p *Parser) parseExpr(prec int) Expression {
 		}
 		p.next()
 	default:
-		return &Ident{Name: p.cur.Literal}
+		p.errors = append(p.errors, "no prefix for "+string(p.cur.Type))
+		return &NilLit{}
 	}
 	for p.peek.Type != SEMICOLON && prec < p.peekPrec() {
-		if p.peek.Type != PLUS && p.peek.Type != MINUS && p.peek.Type != SLASH && p.peek.Type != ASTERISK && p.peek.Type != PERCENT && p.peek.Type != EQ && p.peek.Type != NOT_EQ && p.peek.Type != LT && p.peek.Type != GT && p.peek.Type != LTE && p.peek.Type != GTE {
+		switch p.peek.Type {
+		case PLUS, MINUS, SLASH, ASTERISK, PERCENT, EQ, NOT_EQ, LT, GT, LTE, GTE:
+			p.next()
+			op := p.cur.Literal
+			curPrec := p.curPrec()
+			p.next()
+			right := p.parseExpr(curPrec)
+			left = &InfixExpr{Left: left, Op: op, Right: right}
+		default:
 			return left
 		}
-		p.next()
-		op := p.cur.Literal
-		curPrec := p.curPrec()
-		p.next()
-		right := p.parseExpr(curPrec)
-		left = &InfixExpr{Left: left, Op: op, Right: right}
 	}
 	return left
 }

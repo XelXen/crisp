@@ -65,6 +65,33 @@ type NumberLit struct {
 func (n *NumberLit) exprNode()      {}
 func (n *NumberLit) String() string { return fmt.Sprintf("%v", n.Value) }
 
+type StringLit struct {
+	Value string
+}
+
+func (s *StringLit) exprNode()      {}
+func (s *StringLit) String() string { return "\"" + s.Value + "\"" }
+
+type BoolLit struct {
+	Value bool
+}
+
+func (b *BoolLit) exprNode()      {}
+func (b *BoolLit) String() string { return fmt.Sprintf("%v", b.Value) }
+
+type NilLit struct{}
+
+func (n *NilLit) exprNode()      {}
+func (n *NilLit) String() string { return "nil" }
+
+type PrefixExpr struct {
+	Op    string
+	Right Expression
+}
+
+func (p *PrefixExpr) exprNode()      {}
+func (p *PrefixExpr) String() string { return "(" + p.Op + p.Right.String() + ")" }
+
 type InfixExpr struct {
 	Left  Expression
 	Op    string

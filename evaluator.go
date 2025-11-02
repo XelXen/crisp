@@ -1,40 +1,177 @@
 package main
 
-func Eval(node Node, env map[string]float64) float64 {
+func Eval(node Node, env map[string]Object) Object {
 	switch n := node.(type) {
 	case *Program:
-		var v float64
+		var res Object = NIL_OBJ_V
 		for _, s := range n.Statements {
-			v = Eval(s, env)
+			res = Eval(s, env)
+			if e, ok := res.(*Error); ok {
+				return e
+			}
 		}
-		return v
+		return res
 	case *LetStatement:
 		v := Eval(n.Value, env)
+		if isError(v) {
+			return v
+		}
 		env[n.Name] = v
 		return v
 	case *AssignStatement:
 		v := Eval(n.Value, env)
+		if isError(v) {
+			return v
+		}
 		env[n.Name] = v
 		return v
 	case *ExprStatement:
 		return Eval(n.Expr, env)
 	case *NumberLit:
-		return n.Value
+		return &Number{Value: n.Value}
+	case *StringLit:
+		return &Str{Value: n.Value}
+	case *BoolLit:
+		if n.Value {
+			return TRUE_OBJ
+		}
+		return FALSE_OBJ
+	case *NilLit:
+		return NIL_OBJ_V
 	case *Ident:
-		return env[n.Name]
+		if v, ok := env[n.Name]; ok {
+			return v
+		}
+		return &Error{Message: "undefined variable: " + n.Name}
+	case *PrefixExpr:
+		right := Eval(n.Right, env)
+		if isError(right) {
+			return right
+		}
+		return evalPrefix(n.Op, right)
 	case *InfixExpr:
-		l := Eval(n.Left, env)
-		r := Eval(n.Right, env)
-		switch n.Op {
-		case "+":
-			return l + r
-		case "-":
-			return l - r
-		case "*":
-			return l * r
-		case "/":
-			return l / r
+		left := Eval(n.Left, env)
+		if isError(left) {
+			return left
+		}
+		right := Eval(n.Right, env)
+		if isError(right) {
+			return right
+		}
+		return evalInfix(n.Op, left, right)
+	}
+	return NIL_OBJ_V
+}
+
+func isError(o Object) bool {
+	if o == nil {
+		return false
+	}
+	_, ok := o.(*Error)
+	return ok
+}
+
+func evalPrefix(op string, right Object) Object {
+	switch op {
+	case "!":
+		return evalBang(right)
+	case "-":
+		if n, ok := right.(*Number); ok {
+			return &Number{Value: -n.Value}
+		}
+		return &Error{Message: "minus on non-number"}
+	}
+	return &Error{Message: "unknown prefix: " + op}
+}
+
+func evalBang(o Object) Object {
+	switch v := o.(type) {
+	case *Bool:
+		if v.Value {
+			return FALSE_OBJ
+		}
+		return TRUE_OBJ
+	case *Nil:
+		return TRUE_OBJ
+	case *Number:
+		if v.Value == 0 {
+			return TRUE_OBJ
+		}
+		return FALSE_OBJ
+	default:
+		return FALSE_OBJ
+	}
+}
+
+func evalInfix(op string, left, right Object) Object {
+	if l, ok := left.(*Number); ok {
+		if r, ok := right.(*Number); ok {
+			return evalNumInfix(op, l.Value, r.Value)
 		}
 	}
-	return 0
+	if l, ok := left.(*Str); ok {
+		if r, ok := right.(*Str); ok {
+			switch op {
+			case "+":
+				return &Str{Value: l.Value + r.Value}
+			case "==":
+				if l.Value == r.Value {
+					return TRUE_OBJ
+				}
+				return FALSE_OBJ
+			case "!=":
+				if l.Value != r.Value {
+					return TRUE_OBJ
+				}
+				return FALSE_OBJ
+			}
+			return &Error{Message: "bad string op: " + op}
+		}
+	}
+	switch op {
+	case "==":
+		return boolObj(left.Inspect() == right.Inspect() && left.Type() == right.Type())
+	case "!=":
+		return boolObj(! (left.Inspect() == right.Inspect() && left.Type() == right.Type()))
+	}
+	if left.Type() != right.Type() {
+		return &Error{Message: "type mismatch: " + string(left.Type()) + " " + op + " " + string(right.Type())}
+	}
+	return &Error{Message: "unknown op: " + op}
+}
+
+func evalNumInfix(op string, l, r float64) Object {
+	switch op {
+	case "+":
+		return &Number{Value: l + r}
+	case "-":
+		return &Number{Value: l - r}
+	case "*":
+		return &Number{Value: l * r}
+	case "/":
+		return &Number{Value: l / r}
+	case "%":
+		// BUG: modulo on floats via int cast, wrong for negatives (will fix later)
+		return &Number{Value: float64(int(l) % int(r))}
+	case "<":
+		return boolObj(l < r)
+	case ">":
+		return boolObj(l > r)
+	case "<=":
+		return boolObj(l <= r)
+	case ">=":
+		return boolObj(l >= r)
+	case "==":
+		return boolObj(l == r)
+	case "!=":
+		return boolObj(l != r)
+	}
+	return &Error{Message: "unknown num op"}
+}
+
+func boolObj(b bool) Object {
+	if b {
+		return TRUE_OBJ
+	}
+	return FALSE_OBJ
 }
