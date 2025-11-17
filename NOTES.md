@@ -2,3 +2,7 @@
 
 2025-10-11: noticed 2 + 3 * 4 gives 20 instead of 14. precedence is wrong.
 parser just goes left to right. need precedence climbing like in the book.
+FIXED 2025-10-12 with pratt parser.
+
+2025-10-25: modulo with negatives looks off (-5 % 2 gives -1 ok? check later).
+strings == works. need if/else next.
