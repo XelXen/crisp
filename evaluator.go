@@ -27,6 +27,26 @@ func Eval(node Node, env map[string]Object) Object {
 		return v
 	case *ExprStatement:
 		return Eval(n.Expr, env)
+	case *BlockStmt:
+		var res Object = NIL_OBJ_V
+		for _, s := range n.Statements {
+			res = Eval(s, env)
+			if res != nil && (res.Type() == ERROR_OBJ) {
+				return res
+			}
+		}
+		return res
+	case *IfExpr:
+		cond := Eval(n.Cond, env)
+		if isError(cond) {
+			return cond
+		}
+		if isTruthy(cond) {
+			return Eval(n.Conseq, env)
+		} else if n.Altern != nil {
+			return Eval(n.Altern, env)
+		}
+		return NIL_OBJ_V
 	case *NumberLit:
 		return &Number{Value: n.Value}
 	case *StringLit:
@@ -167,6 +187,21 @@ func evalNumInfix(op string, l, r float64) Object {
 		return boolObj(l != r)
 	}
 	return &Error{Message: "unknown num op"}
+}
+
+func isTruthy(o Object) bool {
+	switch v := o.(type) {
+	case *Bool:
+		return v.Value
+	case *Nil:
+		return false
+	case *Number:
+		return v.Value != 0
+	case *Str:
+		return len(v.Value) > 0
+	default:
+		return true
+	}
 }
 
 func boolObj(b bool) Object {

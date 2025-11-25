@@ -14,9 +14,7 @@ func run(src string) {
 }
 
 func main() {
-	run(`let x = 2 + 3 * 4; x;`)
-	run(`!true;`)
-	run(`-5 + 10;`)
-	run(`"foo" + "bar";`)
-	run(`3 < 5;`)
+	run(`if (true) { 10 } else { 20 }`)
+	run(`let x = 5; if (x > 3) { x * 2 } else { 0 }`)
+	run(`if (false) { 1 }`)
 }

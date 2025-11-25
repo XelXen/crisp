@@ -84,6 +84,36 @@ type NilLit struct{}
 func (n *NilLit) exprNode()      {}
 func (n *NilLit) String() string { return "nil" }
 
+type BlockStmt struct {
+	Statements []Statement
+}
+
+func (b *BlockStmt) stmtNode()      {}
+func (b *BlockStmt) exprNode()      {}
+func (b *BlockStmt) String() string {
+	s := "{"
+	for _, st := range b.Statements {
+		s += st.String()
+	}
+	return s + "}"
+}
+
+type IfExpr struct {
+	Cond Expression
+	Conseq *BlockStmt
+	Altern *BlockStmt
+}
+
+func (i *IfExpr) exprNode()      {}
+func (i *IfExpr) stmtNode()      {}
+func (i *IfExpr) String() string {
+	s := "if " + i.Cond.String() + " " + i.Conseq.String()
+	if i.Altern != nil {
+		s += " else " + i.Altern.String()
+	}
+	return s
+}
+
 type PrefixExpr struct {
 	Op    string
 	Right Expression

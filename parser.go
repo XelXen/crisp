@@ -58,6 +58,13 @@ func (p *Parser) ParseProgram() *Program {
 }
 
 func (p *Parser) parseStmt() Statement {
+	if p.cur.Type == IF {
+		e := p.parseIf()
+		if ex, ok := e.(Statement); ok {
+			return ex
+		}
+		return &ExprStatement{Expr: e}
+	}
 	if p.cur.Type == LET {
 		return p.parseLet()
 	}
@@ -123,6 +130,10 @@ func (p *Parser) parseExpr(prec int) Expression {
 		p.next()
 		right := p.parseExpr(PREFIX)
 		left = &PrefixExpr{Op: op, Right: right}
+	case IF:
+		return p.parseIf()
+	case LBRACE:
+		return p.parseBlockAsExpr()
 	case LPAREN:
 		p.next()
 		left = p.parseExpr(LOWEST)
@@ -166,3 +177,56 @@ func (p *Parser) curPrec() int {
 }
 
 func (p *Parser) Errors() []string { return p.errors }
+
+func (p *Parser) parseBlock() *BlockStmt {
+	b := &BlockStmt{}
+	p.next() // {
+	for p.cur.Type != RBRACE && p.cur.Type != EOF {
+		st := p.parseStmt()
+		if st != nil {
+			b.Statements = append(b.Statements, st)
+		}
+		p.next()
+	}
+	return b
+}
+
+func (p *Parser) parseBlockAsExpr() Expression {
+	return p.parseBlock()
+}
+
+func (p *Parser) parseIf() Expression {
+	p.next() // if
+	// optional parens
+	if p.cur.Type == LPAREN {
+		p.next()
+		cond := p.parseExpr(LOWEST)
+		if p.peek.Type == RPAREN {
+			p.next()
+		}
+		p.next() // move to {
+		conseq := p.parseBlock()
+		var altern *BlockStmt
+		if p.peek.Type == ELSE {
+			p.next()
+			p.next()
+			altern = p.parseBlock()
+		}
+		_ = cond
+		return &IfExpr{Cond: cond, Conseq: conseq, Altern: altern}
+	}
+	cond := p.parseExpr(LOWEST)
+	// advance to {
+	for p.peek.Type != LBRACE && p.peek.Type != EOF {
+		p.next()
+	}
+	p.next()
+	conseq := p.parseBlock()
+	var altern *BlockStmt
+	if p.peek.Type == ELSE {
+		p.next()
+		p.next()
+		altern = p.parseBlock()
+	}
+	return &IfExpr{Cond: cond, Conseq: conseq, Altern: altern}
+}
