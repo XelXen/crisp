@@ -6,3 +6,5 @@ FIXED 2025-10-12 with pratt parser.
 
 2025-10-25: modulo with negatives looks off (-5 % 2 gives -1 ok? check later).
 strings == works. need if/else next.
+
+2025-11-01: nested if-else binds to nearest if now. had a bug where `if a { } if b { } else { }` attached else wrong. fixed by peeking ELSE only right after conseq block.
