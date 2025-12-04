@@ -98,6 +98,14 @@ func (b *BlockStmt) String() string {
 	return s + "}"
 }
 
+type WhileStmt struct {
+	Cond Expression
+	Body *BlockStmt
+}
+
+func (w2 *WhileStmt) stmtNode()      {}
+func (w2 *WhileStmt) String() string { return "while " + w2.Cond.String() + " " + w2.Body.String() }
+
 type IfExpr struct {
 	Cond Expression
 	Conseq *BlockStmt

@@ -14,7 +14,6 @@ func run(src string) {
 }
 
 func main() {
-	run(`if (true) { 10 } else { 20 }`)
-	run(`let x = 5; if (x > 3) { x * 2 } else { 0 }`)
-	run(`if (false) { 1 }`)
+	run(`let i = 0; while (i < 5) { i = i + 1; } i;`)
+	run(`let x = 3; if (x > 1) { while (x > 0) { x = x - 1; } } x;`)
 }

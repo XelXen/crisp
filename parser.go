@@ -57,7 +57,12 @@ func (p *Parser) ParseProgram() *Program {
 	return prog
 }
 
+var whileDepth = 0
+
 func (p *Parser) parseStmt() Statement {
+	if p.cur.Type == WHILE {
+		return p.parseWhile()
+	}
 	if p.cur.Type == IF {
 		e := p.parseIf()
 		if ex, ok := e.(Statement); ok {
@@ -229,4 +234,27 @@ func (p *Parser) parseIf() Expression {
 		altern = p.parseBlock()
 	}
 	return &IfExpr{Cond: cond, Conseq: conseq, Altern: altern}
+}
+
+func (p *Parser) parseWhile() Statement {
+	whileDepth++
+	p.next() // while
+	var cond Expression
+	if p.cur.Type == LPAREN {
+		p.next()
+		cond = p.parseExpr(LOWEST)
+		if p.peek.Type == RPAREN {
+			p.next()
+		}
+		p.next()
+	} else {
+		cond = p.parseExpr(LOWEST)
+		for p.peek.Type != LBRACE && p.peek.Type != EOF {
+			p.next()
+		}
+		p.next()
+	}
+	body := p.parseBlock()
+	whileDepth--
+	return &WhileStmt{Cond: cond, Body: body}
 }

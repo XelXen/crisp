@@ -36,6 +36,27 @@ func Eval(node Node, env map[string]Object) Object {
 			}
 		}
 		return res
+	case *WhileStmt:
+		var res Object = NIL_OBJ_V
+		guard := 0
+		for {
+			cond := Eval(n.Cond, env)
+			if isError(cond) {
+				return cond
+			}
+			if !isTruthy(cond) {
+				break
+			}
+			res = Eval(n.Body, env)
+			if e, ok := res.(*Error); ok {
+				return e
+			}
+			guard++
+			if guard > 100000 {
+				return &Error{Message: "loop budget exceeded"}
+			}
+		}
+		return res
 	case *IfExpr:
 		cond := Eval(n.Cond, env)
 		if isError(cond) {
