@@ -84,6 +84,20 @@ func Eval(node Node, env map[string]Object) Object {
 			return v
 		}
 		return &Error{Message: "undefined variable: " + n.Name}
+	case *CallExpr:
+		fn := Eval(n.Fn, env)
+		if isError(fn) {
+			return fn
+		}
+		args := []Object{}
+		for _, a := range n.Args {
+			ev := Eval(a, env)
+			if isError(ev) {
+				return ev
+			}
+			args = append(args, ev)
+		}
+		return applyBuiltin(fn, args)
 	case *PrefixExpr:
 		right := Eval(n.Right, env)
 		if isError(right) {
@@ -230,4 +244,11 @@ func boolObj(b bool) Object {
 		return TRUE_OBJ
 	}
 	return FALSE_OBJ
+}
+
+func applyBuiltin(fn Object, args []Object) Object {
+	if b, ok := fn.(*Builtin); ok {
+		return b.Fn(args...)
+	}
+	return &Error{Message: "not a function"}
 }

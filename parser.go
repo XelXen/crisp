@@ -152,6 +152,11 @@ func (p *Parser) parseExpr(prec int) Expression {
 		return &NilLit{}
 	}
 	for p.peek.Type != SEMICOLON && prec < p.peekPrec() {
+		if p.peek.Type == LPAREN {
+			p.next()
+			left = p.parseCall(left)
+			continue
+		}
 		switch p.peek.Type {
 		case PLUS, MINUS, SLASH, ASTERISK, PERCENT, EQ, NOT_EQ, LT, GT, LTE, GTE:
 			p.next()
@@ -257,4 +262,28 @@ func (p *Parser) parseWhile() Statement {
 	body := p.parseBlock()
 	whileDepth--
 	return &WhileStmt{Cond: cond, Body: body}
+}
+
+func (p *Parser) parseCall(fn Expression) Expression {
+	args := []Expression{}
+	p.next() // (
+	if p.cur.Type == RPAREN {
+		return &CallExpr{Fn: fn, Args: args}
+	}
+	expr := p.parseExpr(LOWEST)
+	if expr != nil {
+		args = append(args, expr)
+	}
+	for p.peek.Type == COMMA {
+		p.next()
+		p.next()
+		expr = p.parseExpr(LOWEST)
+		args = append(args, expr)
+	}
+	if p.peek.Type != RPAREN {
+		p.errors = append(p.errors, "expected ) in call")
+		return &CallExpr{Fn: fn, Args: args}
+	}
+	p.next()
+	return &CallExpr{Fn: fn, Args: args}
 }

@@ -47,6 +47,14 @@ type Error struct{ Message string }
 func (e *Error) Type() ObjectType { return ERROR_OBJ }
 func (e *Error) Inspect() string  { return "ERROR: " + e.Message }
 
+type Builtin struct {
+	Name string
+	Fn   func(args ...Object) Object
+}
+
+func (b *Builtin) Type() ObjectType { return "BUILTIN" }
+func (b *Builtin) Inspect() string  { return "<builtin " + b.Name + ">" }
+
 var (
 	TRUE_OBJ  = &Bool{Value: true}
 	FALSE_OBJ = &Bool{Value: false}

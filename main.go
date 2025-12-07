@@ -9,11 +9,12 @@ func run(src string) {
 		fmt.Println("parse errors:", p.Errors())
 		return
 	}
-	env := map[string]Object{}
-	fmt.Println(Eval(prog, env).Inspect())
+	env := defaultEnv()
+	out := Eval(prog, env)
+	fmt.Println("=> " + out.Inspect())
 }
 
 func main() {
-	run(`let i = 0; while (i < 5) { i = i + 1; } i;`)
-	run(`let x = 3; if (x > 1) { while (x > 0) { x = x - 1; } } x;`)
+	run(`print(1 + 2);`)
+	run(`print("hello", 42, true);`)
 }

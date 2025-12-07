@@ -122,6 +122,23 @@ func (i *IfExpr) String() string {
 	return s
 }
 
+type CallExpr struct {
+	Fn   Expression
+	Args []Expression
+}
+
+func (c *CallExpr) exprNode()      {}
+func (c *CallExpr) String() string {
+	s := c.Fn.String() + "("
+	for i, a := range c.Args {
+		if i > 0 {
+			s += ", "
+		}
+		s += a.String()
+	}
+	return s + ")"
+}
+
 type PrefixExpr struct {
 	Op    string
 	Right Expression
