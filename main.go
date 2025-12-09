@@ -17,4 +17,6 @@ func run(src string) {
 func main() {
 	run(`print(1 + 2);`)
 	run(`print("hello", 42, true);`)
+	run(`// a comment
+print(1); // trailing`)
 }

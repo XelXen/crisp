@@ -26,6 +26,12 @@ func (l *Lexer) readChar() {
 func (l *Lexer) NextToken() Token {
 	var tok Token
 	l.skipWhitespace()
+	if l.ch == '/' && l.peekChar() == '/' {
+		for l.ch != '\n' && l.ch != 0 {
+			l.readChar()
+		}
+		l.skipWhitespace()
+	}
 	switch l.ch {
 	case '=':
 		if l.peekChar() == '=' {
