@@ -16,6 +16,9 @@ func StartRepl() {
 			break
 		}
 		line := sc.Text()
+		if len(line) == 0 {
+			continue
+		}
 		// BUG: crashes on empty input? parse of "" yields no stmts, Eval returns nil-ish? actually ok, but scanner token too long panics unchecked
 		p := NewParser(NewLexer(line))
 		prog := p.ParseProgram()
