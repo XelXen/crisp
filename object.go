@@ -47,6 +47,22 @@ type Error struct{ Message string }
 func (e *Error) Type() ObjectType { return ERROR_OBJ }
 func (e *Error) Inspect() string  { return "ERROR: " + e.Message }
 
+type Function struct {
+	Params []string
+	Body   *BlockStmt
+	Env    map[string]Object
+}
+
+func (f *Function) Type() ObjectType { return "FUNCTION" }
+func (f *Function) Inspect() string  { return "<fn>" }
+
+type ReturnValue struct {
+	Value Object
+}
+
+func (r *ReturnValue) Type() ObjectType { return "RETURN" }
+func (r *ReturnValue) Inspect() string  { return r.Value.Inspect() }
+
 type Builtin struct {
 	Name string
 	Fn   func(args ...Object) Object

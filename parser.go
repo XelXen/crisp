@@ -59,7 +59,19 @@ func (p *Parser) ParseProgram() *Program {
 
 var whileDepth = 0
 
+func (p *Parser) parseReturn() Statement {
+	p.next() // return
+	expr := p.parseExpr(LOWEST)
+	if p.peek.Type == SEMICOLON {
+		p.next()
+	}
+	return &ReturnStmt{Value: expr}
+}
+
 func (p *Parser) parseStmt() Statement {
+	if p.cur.Type == RETURN {
+		return p.parseReturn()
+	}
 	if p.cur.Type == WHILE {
 		return p.parseWhile()
 	}
@@ -69,6 +81,14 @@ func (p *Parser) parseStmt() Statement {
 			return ex
 		}
 		return &ExprStatement{Expr: e}
+	}
+	if p.cur.Type == FUNCTION && p.peek.Type == IDENT {
+		// named fn statement
+		p.next() // fn
+		name := p.cur.Literal
+		p.next() // name -> should be (
+		fn := p.parseFnTail()
+		return &LetStatement{Name: name, Value: fn}
 	}
 	if p.cur.Type == LET {
 		return p.parseLet()
@@ -130,6 +150,8 @@ func (p *Parser) parseExpr(prec int) Expression {
 		left = &NilLit{}
 	case IDENT:
 		left = &Ident{Name: p.cur.Literal}
+	case FUNCTION:
+		return p.parseFn()
 	case BANG, MINUS:
 		op := p.cur.Literal
 		p.next()
@@ -286,4 +308,54 @@ func (p *Parser) parseCall(fn Expression) Expression {
 	}
 	p.next()
 	return &CallExpr{Fn: fn, Args: args}
+}
+
+func (p *Parser) parseFn() Expression {
+	p.next() // fn
+	return p.parseFnTail()
+}
+
+func (p *Parser) parseFnTail() Expression {
+	// cur should be (
+	if p.cur.Type != LPAREN {
+		p.errors = append(p.errors, "expected ( after fn")
+		return &NilLit{}
+	}
+	params := []string{}
+	p.next()
+	if p.cur.Type == RPAREN {
+		// no params
+	} else {
+		if p.cur.Type != IDENT {
+			p.errors = append(p.errors, "expected param name")
+			return &NilLit{}
+		}
+		params = append(params, p.cur.Literal)
+		for p.peek.Type == COMMA {
+			p.next()
+			p.next()
+			params = append(params, p.cur.Literal)
+		}
+		if p.peek.Type != RPAREN {
+			p.errors = append(p.errors, "expected ) after params")
+			return &NilLit{}
+		}
+		p.next()
+	}
+	if p.peek.Type != LBRACE {
+		p.errors = append(p.errors, "expected { for fn body")
+		return &NilLit{}
+	}
+	p.next() // )
+	p.next() // {
+	// parseBlock expects cur == { ; step back trick: we already moved past, so build manually
+	b := &BlockStmt{}
+	for p.cur.Type != RBRACE && p.cur.Type != EOF {
+		st := p.parseStmt()
+		if st != nil {
+			b.Statements = append(b.Statements, st)
+		}
+		p.next()
+	}
+	return &FnLit{Params: params, Body: b}
 }

@@ -122,6 +122,21 @@ func (i *IfExpr) String() string {
 	return s
 }
 
+type FnLit struct {
+	Params []string
+	Body   *BlockStmt
+}
+
+func (f *FnLit) exprNode()      {}
+func (f *FnLit) String() string { return "fn(...){...}" }
+
+type ReturnStmt struct {
+	Value Expression
+}
+
+func (r *ReturnStmt) stmtNode()      {}
+func (r *ReturnStmt) String() string { return "return " + r.Value.String() }
+
 type CallExpr struct {
 	Fn   Expression
 	Args []Expression

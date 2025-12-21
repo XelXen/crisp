@@ -27,6 +27,8 @@ const (
 	RPAREN  = ")"
 	LBRACE  = "{"
 	RBRACE  = "}"
+	AND     = "&&"
+	OR      = "||"
 	FUNCTION = "FN"
 	LET     = "LET"
 	IF      = "IF"

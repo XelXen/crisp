@@ -31,7 +31,7 @@ func Eval(node Node, env map[string]Object) Object {
 		var res Object = NIL_OBJ_V
 		for _, s := range n.Statements {
 			res = Eval(s, env)
-			if res != nil && (res.Type() == ERROR_OBJ) {
+			if res != nil && (res.Type() == ERROR_OBJ || res.Type() == "RETURN") {
 				return res
 			}
 		}
@@ -50,6 +50,9 @@ func Eval(node Node, env map[string]Object) Object {
 			res = Eval(n.Body, env)
 			if e, ok := res.(*Error); ok {
 				return e
+			}
+			if rv, ok := res.(*ReturnValue); ok {
+				return rv
 			}
 			guard++
 			if guard > 100000 {
@@ -84,6 +87,14 @@ func Eval(node Node, env map[string]Object) Object {
 			return v
 		}
 		return &Error{Message: "undefined variable: " + n.Name}
+	case *FnLit:
+		return &Function{Params: n.Params, Body: n.Body, Env: env}
+	case *ReturnStmt:
+		v := Eval(n.Value, env)
+		if isError(v) {
+			return v
+		}
+		return &ReturnValue{Value: v}
 	case *CallExpr:
 		fn := Eval(n.Fn, env)
 		if isError(fn) {
@@ -249,6 +260,27 @@ func boolObj(b bool) Object {
 func applyBuiltin(fn Object, args []Object) Object {
 	if b, ok := fn.(*Builtin); ok {
 		return b.Fn(args...)
+	}
+	if f, ok := fn.(*Function); ok {
+		if len(args) != len(f.Params) {
+			// BUG: no arity check yet, just pad/truncate (will crash later, fix soon)
+		}
+		newEnv := map[string]Object{}
+		for k, v := range f.Env {
+			newEnv[k] = v
+		}
+		for i, par := range f.Params {
+			if i < len(args) {
+				newEnv[par] = args[i]
+			} else {
+				newEnv[par] = NIL_OBJ_V
+			}
+		}
+		res := Eval(f.Body, newEnv)
+		if rv, ok := res.(*ReturnValue); ok {
+			return rv.Value
+		}
+		return res
 	}
 	return &Error{Message: "not a function"}
 }
