@@ -8,3 +8,5 @@ FIXED 2025-10-12 with pratt parser.
 strings == works. need if/else next.
 
 2025-11-01: nested if-else binds to nearest if now. had a bug where `if a { } if b { } else { }` attached else wrong. fixed by peeking ELSE only right after conseq block.
+
+2025-11-29: FIBONACCI RUNS!!! fib(10)=55. recursion works. so happy.
