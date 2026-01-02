@@ -10,9 +10,11 @@ const (
 	SUM
 	PRODUCT
 	PREFIX
+	CALL
 )
 
 var precedences = map[TokenType]int{
+	LPAREN:   CALL,
 	EQ:       EQUALS,
 	NOT_EQ:   EQUALS,
 	LT:       LESSGREATER,
