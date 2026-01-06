@@ -50,7 +50,7 @@ func (e *Error) Inspect() string  { return "ERROR: " + e.Message }
 type Function struct {
 	Params []string
 	Body   *BlockStmt
-	Env    map[string]Object
+	Env    *Env
 }
 
 func (f *Function) Type() ObjectType { return "FUNCTION" }
@@ -76,3 +76,47 @@ var (
 	FALSE_OBJ = &Bool{Value: false}
 	NIL_OBJ_V = &Nil{}
 )
+
+// Env is a chained scope: lookups walk outwards, lets define locally.
+type Env struct {
+	store map[string]Object
+	outer *Env
+}
+
+func NewEnv() *Env {
+	return &Env{store: map[string]Object{}}
+}
+
+func NewEnclosed(outer *Env) *Env {
+	return &Env{store: map[string]Object{}, outer: outer}
+}
+
+func (e *Env) Get(name string) (Object, bool) {
+	if v, ok := e.store[name]; ok {
+		return v, true
+	}
+	if e.outer != nil {
+		return e.outer.Get(name)
+	}
+	return nil, false
+}
+
+func (e *Env) Set(name string, val Object) Object {
+	e.store[name] = val
+	return val
+}
+
+// Assign updates the nearest existing binding, or defines locally.
+func (e *Env) Assign(name string, val Object) Object {
+	if _, ok := e.store[name]; ok {
+		e.store[name] = val
+		return val
+	}
+	if e.outer != nil {
+		if _, ok := e.outer.Get(name); ok {
+			return e.outer.Assign(name, val)
+		}
+	}
+	e.store[name] = val
+	return val
+}

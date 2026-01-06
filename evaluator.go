@@ -1,6 +1,6 @@
 package main
 
-func Eval(node Node, env map[string]Object) Object {
+func Eval(node Node, env *Env) Object {
 	switch n := node.(type) {
 	case *Program:
 		var res Object = NIL_OBJ_V
@@ -9,6 +9,9 @@ func Eval(node Node, env map[string]Object) Object {
 			if e, ok := res.(*Error); ok {
 				return e
 			}
+			if rv, ok := res.(*ReturnValue); ok {
+				return rv.Value
+			}
 		}
 		return res
 	case *LetStatement:
@@ -16,50 +19,19 @@ func Eval(node Node, env map[string]Object) Object {
 		if isError(v) {
 			return v
 		}
-		env[n.Name] = v
+		env.Set(n.Name, v)
 		return v
 	case *AssignStatement:
 		v := Eval(n.Value, env)
 		if isError(v) {
 			return v
 		}
-		env[n.Name] = v
+		env.Assign(n.Name, v)
 		return v
 	case *ExprStatement:
 		return Eval(n.Expr, env)
 	case *BlockStmt:
-		var res Object = NIL_OBJ_V
-		for _, s := range n.Statements {
-			res = Eval(s, env)
-			if res != nil && (res.Type() == ERROR_OBJ || res.Type() == "RETURN") {
-				return res
-			}
-		}
-		return res
-	case *WhileStmt:
-		var res Object = NIL_OBJ_V
-		guard := 0
-		for {
-			cond := Eval(n.Cond, env)
-			if isError(cond) {
-				return cond
-			}
-			if !isTruthy(cond) {
-				break
-			}
-			res = Eval(n.Body, env)
-			if e, ok := res.(*Error); ok {
-				return e
-			}
-			if rv, ok := res.(*ReturnValue); ok {
-				return rv
-			}
-			guard++
-			if guard > 100000 {
-				return &Error{Message: "loop budget exceeded"}
-			}
-		}
-		return res
+		return evalBlock(n, env)
 	case *IfExpr:
 		cond := Eval(n.Cond, env)
 		if isError(cond) {
@@ -71,22 +43,8 @@ func Eval(node Node, env map[string]Object) Object {
 			return Eval(n.Altern, env)
 		}
 		return NIL_OBJ_V
-	case *NumberLit:
-		return &Number{Value: n.Value}
-	case *StringLit:
-		return &Str{Value: n.Value}
-	case *BoolLit:
-		if n.Value {
-			return TRUE_OBJ
-		}
-		return FALSE_OBJ
-	case *NilLit:
-		return NIL_OBJ_V
-	case *Ident:
-		if v, ok := env[n.Name]; ok {
-			return v
-		}
-		return &Error{Message: "undefined variable: " + n.Name}
+	case *WhileStmt:
+		return evalWhile(n, env)
 	case *FnLit:
 		return &Function{Params: n.Params, Body: n.Body, Env: env}
 	case *ReturnStmt:
@@ -108,7 +66,23 @@ func Eval(node Node, env map[string]Object) Object {
 			}
 			args = append(args, ev)
 		}
-		return applyBuiltin(fn, args)
+		return applyFn(fn, args)
+	case *NumberLit:
+		return &Number{Value: n.Value}
+	case *StringLit:
+		return &Str{Value: n.Value}
+	case *BoolLit:
+		if n.Value {
+			return TRUE_OBJ
+		}
+		return FALSE_OBJ
+	case *NilLit:
+		return NIL_OBJ_V
+	case *Ident:
+		if v, ok := env.Get(n.Name); ok {
+			return v
+		}
+		return &Error{Message: "undefined variable: " + n.Name}
 	case *PrefixExpr:
 		right := Eval(n.Right, env)
 		if isError(right) {
@@ -127,6 +101,68 @@ func Eval(node Node, env map[string]Object) Object {
 		return evalInfix(n.Op, left, right)
 	}
 	return NIL_OBJ_V
+}
+
+func evalBlock(b *BlockStmt, env *Env) Object {
+	var res Object = NIL_OBJ_V
+	for _, s := range b.Statements {
+		res = Eval(s, env)
+		if res != nil && (res.Type() == ERROR_OBJ || res.Type() == "RETURN") {
+			return res
+		}
+	}
+	return res
+}
+
+func evalWhile(w *WhileStmt, env *Env) Object {
+	var res Object = NIL_OBJ_V
+	guard := 0
+	for {
+		cond := Eval(w.Cond, env)
+		if isError(cond) {
+			return cond
+		}
+		if !isTruthy(cond) {
+			break
+		}
+		res = Eval(w.Body, env)
+		if e, ok := res.(*Error); ok {
+			return e
+		}
+		if rv, ok := res.(*ReturnValue); ok {
+			return rv
+		}
+		guard++
+		if guard > 1000000 {
+			return &Error{Message: "loop budget exceeded (infinite loop?)"}
+		}
+	}
+	return res
+}
+
+func applyFn(fn Object, args []Object) Object {
+	if b, ok := fn.(*Builtin); ok {
+		return b.Fn(args...)
+	}
+	if f, ok := fn.(*Function); ok {
+		if len(args) != len(f.Params) {
+			// BUG-ish: pad missing with nil instead of erroring (fix later with arity error)
+		}
+		callEnv := NewEnclosed(f.Env)
+		for i, par := range f.Params {
+			if i < len(args) {
+				callEnv.Set(par, args[i])
+			} else {
+				callEnv.Set(par, NIL_OBJ_V)
+			}
+		}
+		res := Eval(f.Body, callEnv)
+		if rv, ok := res.(*ReturnValue); ok {
+			return rv.Value
+		}
+		return res
+	}
+	return &Error{Message: "not a function"}
 }
 
 func isError(o Object) bool {
@@ -198,7 +234,7 @@ func evalInfix(op string, left, right Object) Object {
 	case "==":
 		return boolObj(left.Inspect() == right.Inspect() && left.Type() == right.Type())
 	case "!=":
-		return boolObj(! (left.Inspect() == right.Inspect() && left.Type() == right.Type()))
+		return boolObj(!(left.Inspect() == right.Inspect() && left.Type() == right.Type()))
 	}
 	if left.Type() != right.Type() {
 		return &Error{Message: "type mismatch: " + string(left.Type()) + " " + op + " " + string(right.Type())}
@@ -255,32 +291,4 @@ func boolObj(b bool) Object {
 		return TRUE_OBJ
 	}
 	return FALSE_OBJ
-}
-
-func applyBuiltin(fn Object, args []Object) Object {
-	if b, ok := fn.(*Builtin); ok {
-		return b.Fn(args...)
-	}
-	if f, ok := fn.(*Function); ok {
-		if len(args) != len(f.Params) {
-			// BUG: no arity check yet, just pad/truncate (will crash later, fix soon)
-		}
-		newEnv := map[string]Object{}
-		for k, v := range f.Env {
-			newEnv[k] = v
-		}
-		for i, par := range f.Params {
-			if i < len(args) {
-				newEnv[par] = args[i]
-			} else {
-				newEnv[par] = NIL_OBJ_V
-			}
-		}
-		res := Eval(f.Body, newEnv)
-		if rv, ok := res.(*ReturnValue); ok {
-			return rv.Value
-		}
-		return res
-	}
-	return &Error{Message: "not a function"}
 }
