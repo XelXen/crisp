@@ -14,3 +14,5 @@ strings == works. need if/else next.
 2025-11-30: hmm, `let x = 1; fn f() { x = 99; }` overwrites global x. is that intended? also vars declared inside fn leak out? need real env chain.
 
 2025-11-30 late: OMG function calls were never parsed! `print(1+2)` just evaluated 3 and printed via repl echo. LPAREN had no precedence so the pratt loop never fired. added CALL precedence. fib ACTUALLY runs now (fib(10)=55 verified).
+
+2025-12-07: closures work! inner captures x from outer. env chain for the win.
