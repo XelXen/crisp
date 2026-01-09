@@ -5,6 +5,8 @@ import "strconv"
 const (
 	_ int = iota
 	LOWEST
+	OR_PREC
+	AND_PREC
 	EQUALS
 	LESSGREATER
 	SUM
@@ -15,6 +17,8 @@ const (
 
 var precedences = map[TokenType]int{
 	LPAREN:   CALL,
+	OR:       OR_PREC,
+	AND:      AND_PREC,
 	EQ:       EQUALS,
 	NOT_EQ:   EQUALS,
 	LT:       LESSGREATER,
@@ -182,7 +186,7 @@ func (p *Parser) parseExpr(prec int) Expression {
 			continue
 		}
 		switch p.peek.Type {
-		case PLUS, MINUS, SLASH, ASTERISK, PERCENT, EQ, NOT_EQ, LT, GT, LTE, GTE:
+		case PLUS, MINUS, SLASH, ASTERISK, PERCENT, EQ, NOT_EQ, LT, GT, LTE, GTE, AND, OR:
 			p.next()
 			op := p.cur.Literal
 			curPrec := p.curPrec()

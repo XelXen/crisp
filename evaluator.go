@@ -231,6 +231,11 @@ func evalInfix(op string, left, right Object) Object {
 		}
 	}
 	switch op {
+	case "&&":
+		// BUG: no short-circuit, both sides always evaluated (side effects run!)
+		return boolObj(isTruthy(left) && isTruthy(right))
+	case "||":
+		return boolObj(isTruthy(left) || isTruthy(right))
 	case "==":
 		return boolObj(left.Inspect() == right.Inspect() && left.Type() == right.Type())
 	case "!=":
