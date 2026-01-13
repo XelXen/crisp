@@ -90,6 +90,34 @@ func Eval(node Node, env *Env) Object {
 		}
 		return evalPrefix(n.Op, right)
 	case *InfixExpr:
+		if n.Op == "&&" {
+			left := Eval(n.Left, env)
+			if isError(left) {
+				return left
+			}
+			if !isTruthy(left) {
+				return FALSE_OBJ
+			}
+			right := Eval(n.Right, env)
+			if isError(right) {
+				return right
+			}
+			return boolObj(isTruthy(right))
+		}
+		if n.Op == "||" {
+			left := Eval(n.Left, env)
+			if isError(left) {
+				return left
+			}
+			if isTruthy(left) {
+				return TRUE_OBJ
+			}
+			right := Eval(n.Right, env)
+			if isError(right) {
+				return right
+			}
+			return boolObj(isTruthy(right))
+		}
 		left := Eval(n.Left, env)
 		if isError(left) {
 			return left
@@ -231,11 +259,6 @@ func evalInfix(op string, left, right Object) Object {
 		}
 	}
 	switch op {
-	case "&&":
-		// BUG: no short-circuit, both sides always evaluated (side effects run!)
-		return boolObj(isTruthy(left) && isTruthy(right))
-	case "||":
-		return boolObj(isTruthy(left) || isTruthy(right))
 	case "==":
 		return boolObj(left.Inspect() == right.Inspect() && left.Type() == right.Type())
 	case "!=":
