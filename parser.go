@@ -2,6 +2,8 @@ package main
 
 import "strconv"
 
+func itoa(i int) string { return strconv.Itoa(i) }
+
 const (
 	_ int = iota
 	LOWEST
@@ -109,7 +111,7 @@ func (p *Parser) parseLet() Statement {
 	p.next()
 	name := p.cur.Literal
 	if p.peek.Type != ASSIGN {
-		p.errors = append(p.errors, "expected = after let name")
+		p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": expected = after let name")
 		return nil
 	}
 	p.next()
@@ -171,12 +173,12 @@ func (p *Parser) parseExpr(prec int) Expression {
 		p.next()
 		left = p.parseExpr(LOWEST)
 		if p.peek.Type != RPAREN {
-			p.errors = append(p.errors, "expected )")
+			p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": expected )")
 			return left
 		}
 		p.next()
 	default:
-		p.errors = append(p.errors, "no prefix for "+string(p.cur.Type))
+		p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": no prefix for "+string(p.cur.Type))
 		return &NilLit{}
 	}
 	for p.peek.Type != SEMICOLON && prec < p.peekPrec() {
@@ -309,7 +311,7 @@ func (p *Parser) parseCall(fn Expression) Expression {
 		args = append(args, expr)
 	}
 	if p.peek.Type != RPAREN {
-		p.errors = append(p.errors, "expected ) in call")
+		p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": expected ) in call")
 		return &CallExpr{Fn: fn, Args: args}
 	}
 	p.next()
@@ -324,7 +326,7 @@ func (p *Parser) parseFn() Expression {
 func (p *Parser) parseFnTail() Expression {
 	// cur should be (
 	if p.cur.Type != LPAREN {
-		p.errors = append(p.errors, "expected ( after fn")
+		p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": expected ( after fn")
 		return &NilLit{}
 	}
 	params := []string{}
@@ -333,7 +335,7 @@ func (p *Parser) parseFnTail() Expression {
 		// no params
 	} else {
 		if p.cur.Type != IDENT {
-			p.errors = append(p.errors, "expected param name")
+			p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": expected param name")
 			return &NilLit{}
 		}
 		params = append(params, p.cur.Literal)
@@ -343,13 +345,13 @@ func (p *Parser) parseFnTail() Expression {
 			params = append(params, p.cur.Literal)
 		}
 		if p.peek.Type != RPAREN {
-			p.errors = append(p.errors, "expected ) after params")
+			p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": expected ) after params")
 			return &NilLit{}
 		}
 		p.next()
 	}
 	if p.peek.Type != LBRACE {
-		p.errors = append(p.errors, "expected { for fn body")
+		p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": expected { for fn body")
 		return &NilLit{}
 	}
 	p.next() // )
