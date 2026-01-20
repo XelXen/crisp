@@ -161,14 +161,31 @@ func (l *Lexer) readNumber() string {
 }
 
 func (l *Lexer) readString() string {
-	pos := l.position + 1
+	out := ""
 	for {
 		l.readChar()
 		if l.ch == '"' || l.ch == 0 {
 			break
 		}
+		if l.ch == '\\' {
+			l.readChar()
+			switch l.ch {
+			case 'n':
+				out += "\n"
+			case 't':
+				out += "\t"
+			case '"':
+				out += "\""
+			case '\\':
+				out += "\\"
+			default:
+				out += string(l.ch)
+			}
+			continue
+		}
+		out += string(l.ch)
 	}
-	return l.input[pos:l.position]
+	return out
 }
 
 func newToken(t TokenType, ch byte) Token {
