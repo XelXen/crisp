@@ -279,6 +279,9 @@ func evalNumInfix(op string, l, r float64) Object {
 	case "*":
 		return &Number{Value: l * r}
 	case "/":
+		if r == 0 {
+			return &Error{Message: "division by zero"}
+		}
 		return &Number{Value: l / r}
 	case "%":
 		// BUG: modulo on floats via int cast, wrong for negatives (will fix later)
