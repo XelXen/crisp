@@ -1,5 +1,7 @@
 package main
 
+import "math"
+
 func Eval(node Node, env *Env) Object {
 	switch n := node.(type) {
 	case *Program:
@@ -284,8 +286,10 @@ func evalNumInfix(op string, l, r float64) Object {
 		}
 		return &Number{Value: l / r}
 	case "%":
-		// BUG: modulo on floats via int cast, wrong for negatives (will fix later)
-		return &Number{Value: float64(int(l) % int(r))}
+		if r == 0 {
+			return &Error{Message: "modulo by zero"}
+		}
+		return &Number{Value: math.Mod(l, r)}
 	case "<":
 		return boolObj(l < r)
 	case ">":
