@@ -250,7 +250,14 @@ func (p *Parser) parseIf() Expression {
 		if p.peek.Type == ELSE {
 			p.next()
 			p.next()
-			altern = p.parseBlock()
+			if p.cur.Type == IF {
+				e := p.parseIf()
+				if st, ok := e.(Statement); ok {
+					altern = &BlockStmt{Statements: []Statement{st}}
+				}
+			} else {
+				altern = p.parseBlockAt()
+			}
 		}
 		_ = cond
 		return &IfExpr{Cond: cond, Conseq: conseq, Altern: altern}
@@ -266,7 +273,14 @@ func (p *Parser) parseIf() Expression {
 	if p.peek.Type == ELSE {
 		p.next()
 		p.next()
-		altern = p.parseBlock()
+		if p.cur.Type == IF {
+			e := p.parseIf()
+			if st, ok := e.(Statement); ok {
+				altern = &BlockStmt{Statements: []Statement{st}}
+			}
+		} else {
+			altern = p.parseBlockAt()
+		}
 	}
 	return &IfExpr{Cond: cond, Conseq: conseq, Altern: altern}
 }
@@ -366,4 +380,13 @@ func (p *Parser) parseFnTail() Expression {
 		p.next()
 	}
 	return &FnLit{Params: params, Body: b}
+}
+
+// parseBlockAt parses a block when cur is already at '{'.
+func (p *Parser) parseBlockAt() *BlockStmt {
+	if p.cur.Type != LBRACE {
+		p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": expected {")
+		return &BlockStmt{}
+	}
+	return p.parseBlock()
 }
