@@ -63,6 +63,16 @@ type ReturnValue struct {
 func (r *ReturnValue) Type() ObjectType { return "RETURN" }
 func (r *ReturnValue) Inspect() string  { return r.Value.Inspect() }
 
+type BreakObj struct{}
+
+func (b *BreakObj) Type() ObjectType { return "BREAK" }
+func (b *BreakObj) Inspect() string  { return "<break>" }
+
+type ContinueObj struct{}
+
+func (c *ContinueObj) Type() ObjectType { return "CONTINUE" }
+func (c *ContinueObj) Inspect() string  { return "<continue>" }
+
 type Builtin struct {
 	Name string
 	Fn   func(args ...Object) Object

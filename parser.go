@@ -77,6 +77,18 @@ func (p *Parser) parseReturn() Statement {
 }
 
 func (p *Parser) parseStmt() Statement {
+	if p.cur.Type == BREAK {
+		if p.peek.Type == SEMICOLON {
+			p.next()
+		}
+		return &BreakStmt{}
+	}
+	if p.cur.Type == CONTINUE {
+		if p.peek.Type == SEMICOLON {
+			p.next()
+		}
+		return &ContinueStmt{}
+	}
 	if p.cur.Type == RETURN {
 		return p.parseReturn()
 	}

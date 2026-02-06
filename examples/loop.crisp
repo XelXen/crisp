@@ -1,0 +1,18 @@
+let i = 0;
+while (true) {
+  if (i >= 5) {
+    break;
+  }
+  i = i + 1;
+}
+print(i);
+let j = 0;
+let s = 0;
+while (j < 10) {
+  j = j + 1;
+  if (j % 2 == 0) {
+    continue;
+  }
+  s = s + j;
+}
+print(s);

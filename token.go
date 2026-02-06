@@ -35,6 +35,8 @@ const (
 	ELSE    = "ELSE"
 	WHILE   = "WHILE"
 	RETURN  = "RETURN"
+	BREAK   = "BREAK"
+	CONTINUE = "CONTINUE"
 	TRUE    = "TRUE"
 	FALSE   = "FALSE"
 	NIL     = "NIL"
@@ -47,6 +49,8 @@ var keywords = map[string]TokenType{
 	"else":   ELSE,
 	"while":  WHILE,
 	"return": RETURN,
+	"break":  BREAK,
+	"continue": CONTINUE,
 	"true":   TRUE,
 	"false":  FALSE,
 	"nil":    NIL,

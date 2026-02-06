@@ -130,6 +130,16 @@ type FnLit struct {
 func (f *FnLit) exprNode()      {}
 func (f *FnLit) String() string { return "fn(...){...}" }
 
+type BreakStmt struct{}
+
+func (b *BreakStmt) stmtNode()      {}
+func (b *BreakStmt) String() string { return "break" }
+
+type ContinueStmt struct{}
+
+func (c *ContinueStmt) stmtNode()      {}
+func (c *ContinueStmt) String() string { return "continue" }
+
 type ReturnStmt struct {
 	Value Expression
 }

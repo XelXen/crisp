@@ -49,6 +49,10 @@ func Eval(node Node, env *Env) Object {
 		return evalWhile(n, env)
 	case *FnLit:
 		return &Function{Params: n.Params, Body: n.Body, Env: env}
+	case *BreakStmt:
+		return &BreakObj{}
+	case *ContinueStmt:
+		return &ContinueObj{}
 	case *ReturnStmt:
 		v := Eval(n.Value, env)
 		if isError(v) {
@@ -137,7 +141,7 @@ func evalBlock(b *BlockStmt, env *Env) Object {
 	var res Object = NIL_OBJ_V
 	for _, s := range b.Statements {
 		res = Eval(s, env)
-		if res != nil && (res.Type() == ERROR_OBJ || res.Type() == "RETURN") {
+		if res != nil && (res.Type() == ERROR_OBJ || res.Type() == "RETURN" || res.Type() == "BREAK" || res.Type() == "CONTINUE") {
 			return res
 		}
 	}
@@ -158,6 +162,12 @@ func evalWhile(w *WhileStmt, env *Env) Object {
 		res = Eval(w.Body, env)
 		if e, ok := res.(*Error); ok {
 			return e
+		}
+		if _, ok := res.(*BreakObj); ok {
+			break
+		}
+		if _, ok := res.(*ContinueObj); ok {
+			continue
 		}
 		if rv, ok := res.(*ReturnValue); ok {
 			return rv
