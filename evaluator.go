@@ -200,6 +200,9 @@ func applyFn(fn Object, args []Object) Object {
 		if rv, ok := res.(*ReturnValue); ok {
 			return rv.Value
 		}
+		if res != nil && (res.Type() == "BREAK" || res.Type() == "CONTINUE") {
+			return &Error{Message: "break/continue outside loop"}
+		}
 		return res
 	}
 	return &Error{Message: "not a function"}
