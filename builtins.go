@@ -1,6 +1,10 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
 
 func defaultEnv() *Env {
 	env := NewEnv()
@@ -27,5 +31,36 @@ func defaultEnv() *Env {
 		}
 		return &Error{Message: "len only works on strings for now"}
 	}})
+	env.Set("str", &Builtin{Name: "str", Fn: func(args ...Object) Object {
+		if len(args) != 1 {
+			return &Error{Message: "str takes 1 arg"}
+		}
+		return &Str{Value: args[0].Inspect()}
+	}})
+	env.Set("num", &Builtin{Name: "num", Fn: func(args ...Object) Object {
+		if len(args) != 1 {
+			return &Error{Message: "num takes 1 arg"}
+		}
+		switch v := args[0].(type) {
+		case *Number:
+			return v
+		case *Str:
+			f, err := parseNum(v.Value)
+			if err != nil {
+				return &Error{Message: "cannot convert to number: " + v.Value}
+			}
+			return &Number{Value: f}
+		case *Bool:
+			if v.Value {
+				return &Number{Value: 1}
+			}
+			return &Number{Value: 0}
+		}
+		return &Error{Message: "cannot convert to number"}
+	}})
 	return env
+}
+
+func parseNum(s string) (float64, error) {
+	return strconv.ParseFloat(strings.TrimSpace(s), 64)
 }
