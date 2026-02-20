@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 func defaultEnv() *Env {
@@ -30,6 +31,9 @@ func defaultEnv() *Env {
 			return &Number{Value: float64(len([]rune(s.Value)))}
 		}
 		return &Error{Message: "len only works on strings for now"}
+	}})
+	env.Set("clock", &Builtin{Name: "clock", Fn: func(args ...Object) Object {
+		return &Number{Value: float64(nowMillis()) / 1000.0}
 	}})
 	env.Set("str", &Builtin{Name: "str", Fn: func(args ...Object) Object {
 		if len(args) != 1 {
@@ -63,4 +67,8 @@ func defaultEnv() *Env {
 
 func parseNum(s string) (float64, error) {
 	return strconv.ParseFloat(strings.TrimSpace(s), 64)
+}
+
+func nowMillis() int64 {
+	return time.Now().UnixMilli()
 }
