@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -34,6 +36,14 @@ func defaultEnv() *Env {
 	}})
 	env.Set("clock", &Builtin{Name: "clock", Fn: func(args ...Object) Object {
 		return &Number{Value: float64(nowMillis()) / 1000.0}
+	}})
+	env.Set("input", &Builtin{Name: "input", Fn: func(args ...Object) Object {
+		if len(args) > 0 {
+			fmt.Print(args[0].Inspect())
+		}
+		sc := bufioNewReader()
+		line, _ := sc()
+		return &Str{Value: line}
 	}})
 	env.Set("str", &Builtin{Name: "str", Fn: func(args ...Object) Object {
 		if len(args) != 1 {
@@ -71,4 +81,12 @@ func parseNum(s string) (float64, error) {
 
 func nowMillis() int64 {
 	return time.Now().UnixMilli()
+}
+
+func bufioNewReader() func() (string, error) {
+	r := bufio.NewReader(os.Stdin)
+	return func() (string, error) {
+		s, err := r.ReadString('\n')
+		return strings.TrimRight(s, "\r\n"), err
+	}
 }
