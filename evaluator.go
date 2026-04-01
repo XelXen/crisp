@@ -1,6 +1,9 @@
 package main
 
-import "math"
+import (
+	"fmt"
+	"math"
+)
 
 func Eval(node Node, env *Env) Object {
 	switch n := node.(type) {
@@ -186,7 +189,7 @@ func applyFn(fn Object, args []Object) Object {
 	}
 	if f, ok := fn.(*Function); ok {
 		if len(args) != len(f.Params) {
-			// BUG-ish: pad missing with nil instead of erroring (fix later with arity error)
+			return &Error{Message: fmt.Sprintf("wrong number of args: want %d got %d", len(f.Params), len(args))}
 		}
 		callEnv := NewEnclosed(f.Env)
 		for i, par := range f.Params {
