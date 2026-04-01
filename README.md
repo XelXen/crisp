@@ -1,6 +1,34 @@
 # crisp
 
-tiny language experiment. just starting.
+a tiny interpreted language. expression-oriented, curly braces, `fn` functions.
 
-lexer kinda works for basic stuff.
-TODO: <= >= not lexed yet, strings have no escapes
+```sh
+go run . examples/fib.crisp
+```
+
+## quick tour
+
+```
+let x = 2 + 3 * 4;
+if (x > 10) { print("big"); } else { print("small"); }
+
+fn fib(n) {
+  if (n < 2) { return n; }
+  return fib(n - 1) + fib(n - 2);
+}
+print(fib(10)); // 55
+
+let i = 0;
+while (i < 5) { i = i + 1; }
+```
+
+## types
+
+number (float), string, bool, nil. `+ - * / %`, comparisons,
+`&& || !`, `== !=`.
+
+## builtins
+
+print, len, type, str, num, clock, input.
+
+repl: `go run .` then type. multiline blocks supported, `:quit` to leave.
