@@ -199,8 +199,6 @@ func applyFn(fn Object, args []Object) Object {
 			callDepth--
 			return &Error{Message: fmt.Sprintf("wrong number of args: want %d got %d", len(f.Params), len(args))}
 		}
-			return &Error{Message: fmt.Sprintf("wrong number of args: want %d got %d", len(f.Params), len(args))}
-		}
 		callEnv := NewEnclosed(f.Env)
 		for i, par := range f.Params {
 			if i < len(args) {
