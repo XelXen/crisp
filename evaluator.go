@@ -183,12 +183,22 @@ func evalWhile(w *WhileStmt, env *Env) Object {
 	return res
 }
 
+var callDepth = 0
+
 func applyFn(fn Object, args []Object) Object {
 	if b, ok := fn.(*Builtin); ok {
 		return b.Fn(args...)
 	}
 	if f, ok := fn.(*Function); ok {
+		callDepth++
+		if callDepth > 1000 {
+			callDepth--
+			return &Error{Message: "stack overflow (recursion too deep?)"}
+		}
 		if len(args) != len(f.Params) {
+			callDepth--
+			return &Error{Message: fmt.Sprintf("wrong number of args: want %d got %d", len(f.Params), len(args))}
+		}
 			return &Error{Message: fmt.Sprintf("wrong number of args: want %d got %d", len(f.Params), len(args))}
 		}
 		callEnv := NewEnclosed(f.Env)
@@ -200,6 +210,7 @@ func applyFn(fn Object, args []Object) Object {
 			}
 		}
 		res := Eval(f.Body, callEnv)
+		callDepth--
 		if rv, ok := res.(*ReturnValue); ok {
 			return rv.Value
 		}
