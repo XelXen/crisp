@@ -109,8 +109,13 @@ func (l *Lexer) NextToken() Token {
 	case '}':
 		tok = newToken(RBRACE, l.ch)
 	case '"':
-		tok.Type = STRING
-		tok.Literal = l.readString()
+		s := l.readString()
+		if l.ch == 0 {
+			tok = Token{Type: ILLEGAL, Literal: "unterminated string literal"}
+		} else {
+			tok.Type = STRING
+			tok.Literal = s
+		}
 	case 0:
 		tok.Literal = ""
 		tok.Type = EOF
