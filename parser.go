@@ -56,6 +56,10 @@ func (p *Parser) next() {
 func (p *Parser) ParseProgram() *Program {
 	prog := &Program{}
 	for p.cur.Type != EOF {
+		if p.cur.Type == SEMICOLON {
+			p.next()
+			continue
+		}
 		st := p.parseStmt()
 		if st != nil {
 			prog.Statements = append(prog.Statements, st)
@@ -234,6 +238,10 @@ func (p *Parser) parseBlock() *BlockStmt {
 	b := &BlockStmt{}
 	p.next() // {
 	for p.cur.Type != RBRACE && p.cur.Type != EOF {
+		if p.cur.Type == SEMICOLON {
+			p.next()
+			continue
+		}
 		st := p.parseStmt()
 		if st != nil {
 			b.Statements = append(b.Statements, st)
