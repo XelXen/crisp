@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -24,6 +25,53 @@ func defaultEnv() *Env {
 			return &Error{Message: "type takes 1 arg"}
 		}
 		return &Str{Value: string(args[0].Type())}
+	}})
+	env.Set("abs", &Builtin{Name: "abs", Fn: func(args ...Object) Object {
+		if len(args) != 1 {
+			return &Error{Message: "abs takes 1 arg"}
+		}
+		if n, ok := args[0].(*Number); ok {
+			return &Number{Value: math.Abs(n.Value)}
+		}
+		return &Error{Message: "abs only works on numbers"}
+	}})
+	env.Set("min", &Builtin{Name: "min", Fn: func(args ...Object) Object {
+		if len(args) == 0 {
+			return &Error{Message: "min needs at least 1 arg"}
+		}
+		best, ok := args[0].(*Number)
+		if !ok {
+			return &Error{Message: "min only works on numbers"}
+		}
+		for _, a := range args[1:] {
+			n, ok := a.(*Number)
+			if !ok {
+				return &Error{Message: "min only works on numbers"}
+			}
+			if n.Value < best.Value {
+				best = n
+			}
+		}
+		return &Number{Value: best.Value}
+	}})
+	env.Set("max", &Builtin{Name: "max", Fn: func(args ...Object) Object {
+		if len(args) == 0 {
+			return &Error{Message: "max needs at least 1 arg"}
+		}
+		best, ok := args[0].(*Number)
+		if !ok {
+			return &Error{Message: "max only works on numbers"}
+		}
+		for _, a := range args[1:] {
+			n, ok := a.(*Number)
+			if !ok {
+				return &Error{Message: "max only works on numbers"}
+			}
+			if n.Value > best.Value {
+				best = n
+			}
+		}
+		return &Number{Value: best.Value}
 	}})
 	env.Set("len", &Builtin{Name: "len", Fn: func(args ...Object) Object {
 		if len(args) != 1 {
