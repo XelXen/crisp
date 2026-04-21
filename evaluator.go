@@ -91,7 +91,7 @@ func Eval(node Node, env *Env) Object {
 		if v, ok := env.Get(n.Name); ok {
 			return v
 		}
-		return &Error{Message: "undefined variable: " + n.Name}
+		return &Error{Message: "undefined variable: " + n.Name + " (did you forget let?)"}
 	case *PrefixExpr:
 		right := Eval(n.Right, env)
 		if isError(right) {
