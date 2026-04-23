@@ -1,0 +1,13 @@
+let x = 1;
+fn f() {
+  let x = 2;
+  return x;
+}
+print(f()); // 2, local shadows outer
+print(x);   // 1, outer untouched
+
+fn g() {
+  x = 99;   // no let: updates the outer binding
+}
+g();
+print(x);   // 99
