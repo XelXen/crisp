@@ -287,9 +287,9 @@ func evalInfix(op string, left, right Object) Object {
 	}
 	switch op {
 	case "==":
-		return boolObj(left.Inspect() == right.Inspect() && left.Type() == right.Type())
+		return boolObj(objEquals(left, right))
 	case "!=":
-		return boolObj(!(left.Inspect() == right.Inspect() && left.Type() == right.Type()))
+		return boolObj(!objEquals(left, right))
 	}
 	if left.Type() != right.Type() {
 		return &Error{Message: "type mismatch: " + string(left.Type()) + " " + op + " " + string(right.Type())}
@@ -351,4 +351,23 @@ func boolObj(b bool) Object {
 		return TRUE_OBJ
 	}
 	return FALSE_OBJ
+}
+
+func objEquals(a, b Object) bool {
+	if a.Type() != b.Type() {
+		return false
+	}
+	switch av := a.(type) {
+	case *Number:
+		return av.Value == b.(*Number).Value
+	case *Str:
+		return av.Value == b.(*Str).Value
+	case *Bool:
+		return av.Value == b.(*Bool).Value
+	case *Nil:
+		return true
+	default:
+		// functions / builtins: identity only (two fns are never "equal")
+		return a == b
+	}
 }
