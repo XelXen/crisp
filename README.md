@@ -32,3 +32,14 @@ number (float), string, bool, nil. `+ - * / %`, comparisons,
 print, len, type, str, num, clock, input.
 
 repl: `go run .` then type. multiline blocks supported, `:quit` to leave.
+
+## truthiness
+
+`false` and `nil` are falsy. `0` and `""` are falsy too. everything else is truthy.
+
+## scoping
+
+- `let x = ...` always creates a binding in the current scope.
+- `x = ...` updates the nearest existing binding, or creates one if missing.
+- functions capture their definition environment (closures).
+- `break` / `continue` only work inside `while`. `return` only inside `fn`.
