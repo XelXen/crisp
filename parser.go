@@ -69,8 +69,6 @@ func (p *Parser) ParseProgram() *Program {
 	return prog
 }
 
-var whileDepth = 0
-
 func (p *Parser) parseReturn() Statement {
 	p.next() // return
 	expr := p.parseExpr(LOWEST)
@@ -306,7 +304,6 @@ func (p *Parser) parseIf() Expression {
 }
 
 func (p *Parser) parseWhile() Statement {
-	whileDepth++
 	p.next() // while
 	var cond Expression
 	if p.cur.Type == LPAREN {
@@ -324,7 +321,6 @@ func (p *Parser) parseWhile() Statement {
 		p.next()
 	}
 	body := p.parseBlock()
-	whileDepth--
 	return &WhileStmt{Cond: cond, Body: body}
 }
 
