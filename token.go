@@ -1,5 +1,6 @@
 package main
 
+// TokenType identifies the kind of a token.
 type TokenType string
 
 const (
@@ -63,6 +64,7 @@ func LookupIdent(ident string) TokenType {
 	return IDENT
 }
 
+// Token is a single lexical unit with its source line.
 type Token struct {
 	Type    TokenType
 	Literal string

@@ -8,6 +8,7 @@ type Lexer struct {
 	line         int
 }
 
+// NewLexer creates a lexer for the given source.
 func NewLexer(input string) *Lexer {
 	l := &Lexer{input: input, line: 1}
 	l.readChar()
@@ -27,6 +28,7 @@ func (l *Lexer) readChar() {
 	l.readPosition++
 }
 
+// NextToken scans and returns the next token.
 func (l *Lexer) NextToken() Token {
 	var tok Token
 	l.skipWhitespace()
