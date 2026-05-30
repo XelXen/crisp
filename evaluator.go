@@ -217,7 +217,7 @@ func applyFn(fn Object, args []Object) Object {
 		}
 		return res
 	}
-	return &Error{Message: "not a function"}
+	return &Error{Message: "not a function: got " + string(fn.Type())}
 }
 
 func isError(o Object) bool {
