@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -30,6 +31,7 @@ func StartRepl() {
 			continue
 		}
 		buf += line + "\n"
+		saveHistory(line)
 		if openBraces(buf) > 0 {
 			continue
 		}
@@ -67,4 +69,28 @@ func openBraces(s string) int {
 		}
 	}
 	return depth
+}
+
+func histPath() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, ".crisp_history")
+}
+
+func saveHistory(line string) {
+	if strings.TrimSpace(line) == "" {
+		return
+	}
+	p := histPath()
+	if p == "" {
+		return
+	}
+	f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintln(f, line)
 }
