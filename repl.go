@@ -12,7 +12,7 @@ func StartRepl() {
 	sc := bufio.NewScanner(os.Stdin)
 	sc.Buffer(make([]byte, 1024*1024), 1024*1024)
 	env := defaultEnv()
-	fmt.Println("crisp v0.0.2 - type :quit to exit")
+	fmt.Println("crisp " + version + " - type :quit to exit")
 	var buf string
 	for {
 		if buf == "" {
