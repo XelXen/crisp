@@ -1,0 +1,9 @@
+let name = "crisp";
+let pi = 3.14;
+let ok = true;
+let nothing = nil;
+print(name, pi, ok, nothing);
+print(type(pi), type(name), type(ok), type(nothing));
+ok = false;
+print(ok, !ok);
+print(len(name));
