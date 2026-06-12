@@ -281,6 +281,14 @@ func evalInfix(op string, left, right Object) Object {
 					return TRUE_OBJ
 				}
 				return FALSE_OBJ
+			case "<":
+				return boolObj(l.Value < r.Value)
+			case ">":
+				return boolObj(l.Value > r.Value)
+			case "<=":
+				return boolObj(l.Value <= r.Value)
+			case ">=":
+				return boolObj(l.Value >= r.Value)
 			}
 			return &Error{Message: "bad string op: " + op}
 		}
