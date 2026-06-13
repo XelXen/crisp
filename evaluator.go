@@ -300,7 +300,7 @@ func evalInfix(op string, left, right Object) Object {
 		return boolObj(!objEquals(left, right))
 	}
 	if left.Type() != right.Type() {
-		return &Error{Message: "type mismatch: " + string(left.Type()) + " " + op + " " + string(right.Type())}
+		return &Error{Message: "cannot apply " + op + " to " + string(left.Type()) + " and " + string(right.Type())}
 	}
 	return &Error{Message: "unknown op: " + op}
 }
