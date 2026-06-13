@@ -124,6 +124,9 @@ func (p *Parser) parseStmt() Statement {
 func (p *Parser) parseLet() Statement {
 	p.next()
 	name := p.cur.Literal
+	if p.peek.Type == SEMICOLON || p.peek.Type == RBRACE || p.peek.Type == EOF {
+		return &LetStatement{Name: name, Value: &NilLit{}}
+	}
 	if p.peek.Type != ASSIGN {
 		p.errors = append(p.errors, "line "+itoa(p.cur.Line)+": expected = after let name")
 		return nil
