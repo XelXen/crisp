@@ -1,0 +1,9 @@
+fn double(x) {
+  x * 2
+}
+print(double(21));
+
+fn pick(b) {
+  if (b) { "yes" } else { "no" }
+}
+print(pick(true));

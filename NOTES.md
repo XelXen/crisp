@@ -18,3 +18,5 @@ strings == works. need if/else next.
 2025-12-07: closures work! inner captures x from outer. env chain for the win.
 
 2026-03-14: let always defines locally, plain `=` updates nearest existing binding. shadowing works as expected.
+
+2026-05-09: confirmed fns return last value without explicit return. nice.
