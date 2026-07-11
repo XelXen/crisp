@@ -130,3 +130,12 @@ func (e *Env) Assign(name string, val Object) Object {
 	e.store[name] = val
 	return val
 }
+
+// Dump returns a copy of the current scope's bindings.
+func (e *Env) Dump() map[string]Object {
+	out := map[string]Object{}
+	for k, v := range e.store {
+		out[k] = v
+	}
+	return out
+}

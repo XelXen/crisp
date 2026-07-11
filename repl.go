@@ -27,6 +27,15 @@ func StartRepl() {
 		if strings.TrimSpace(line) == ":quit" && buf == "" {
 			break
 		}
+		if strings.TrimSpace(line) == ":env" && buf == "" {
+			for k, v := range env.Dump() {
+				if _, ok := v.(*Builtin); ok {
+					continue
+				}
+				fmt.Printf("%s = %s\n", k, v.Inspect())
+			}
+			continue
+		}
 		if len(strings.TrimSpace(line)) == 0 && buf == "" {
 			continue
 		}
