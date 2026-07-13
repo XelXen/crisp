@@ -80,7 +80,7 @@ func defaultEnv() *Env {
 		if s, ok := args[0].(*Str); ok {
 			return &Number{Value: float64(len([]rune(s.Value)))}
 		}
-		return &Error{Message: "len only works on strings for now"}
+		return &Error{Message: "len works on strings, got " + string(args[0].Type())}
 	}})
 	env.Set("clock", &Builtin{Name: "clock", Fn: func(args ...Object) Object {
 		return &Number{Value: float64(nowMillis()) / 1000.0}
