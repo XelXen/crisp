@@ -43,3 +43,19 @@ repl: `go run .` then type. multiline blocks supported, `:quit` to leave.
 - `x = ...` updates the nearest existing binding, or creates one if missing.
 - functions capture their definition environment (closures).
 - `break` / `continue` only work inside `while`. `return` only inside `fn`.
+
+## control flow
+
+```
+let i = 1;
+while (i <= 10) {
+  if (i % 2 == 0) { print(i); }
+  i = i + 1;
+}
+
+let n = 0;
+while (true) {
+  n = n + 1;
+  if (n >= 3) { break; }
+}
+```
