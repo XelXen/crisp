@@ -1,0 +1,4 @@
+// run me and type something:
+//   go run . examples/echo.crisp
+let line = input("say something: ");
+print("you said: " + line);
