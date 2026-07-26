@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -28,7 +29,14 @@ func StartRepl() {
 			break
 		}
 		if strings.TrimSpace(line) == ":env" && buf == "" {
-			for k, v := range env.Dump() {
+			dump := env.Dump()
+			keys := make([]string, 0, len(dump))
+			for k := range dump {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				v := dump[k]
 				if _, ok := v.(*Builtin); ok {
 					continue
 				}
