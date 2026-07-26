@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func evalSrc(t *testing.T, src string) Object {
 	t.Helper()
@@ -66,5 +69,106 @@ func TestBreakContinue(t *testing.T) {
 	out := evalSrc(t, `let s = 0; let i = 0; while (true) { i = i + 1; if (i > 10) { break; } if (i % 2 == 0) { continue; } s = s + i; } s;`)
 	if out.Inspect() != "25" {
 		t.Fatalf("want 25 got %s", out.Inspect())
+	}
+}
+
+func evalErr(t *testing.T, src string) string {
+	t.Helper()
+	p := NewParser(NewLexer(src))
+	prog := p.ParseProgram()
+	if len(p.Errors()) > 0 {
+		return "parse: " + strings.Join(p.Errors(), "|")
+	}
+	out := Eval(prog, NewEnv())
+	if e, ok := out.(*Error); ok {
+		return e.Inspect()
+	}
+	t.Fatalf("expected error, got %s", out.Inspect())
+	return ""
+}
+
+func TestArityError(t *testing.T) {
+	msg := evalErr(t, `fn a(x, y) { x } a(1);`)
+	if !strings.Contains(msg, "wrong number of args") {
+		t.Fatalf("want arity error, got %s", msg)
+	}
+}
+
+func TestDivByZero(t *testing.T) {
+	msg := evalErr(t, `1 / 0;`)
+	if !strings.Contains(msg, "division by zero") {
+		t.Fatalf("want div error, got %s", msg)
+	}
+}
+
+func TestUndefinedVar(t *testing.T) {
+	msg := evalErr(t, `nope + 1;`)
+	if !strings.Contains(msg, "undefined variable") {
+		t.Fatalf("want undefined var, got %s", msg)
+	}
+}
+
+func TestBreakOutsideLoop(t *testing.T) {
+	msg := evalErr(t, `break;`)
+	if !strings.Contains(msg, "break/continue outside loop") {
+		t.Fatalf("want break error, got %s", msg)
+	}
+}
+
+func TestUnterminatedString(t *testing.T) {
+	l := NewLexer(`"abc`)
+	tok := l.NextToken()
+	if tok.Type != ILLEGAL {
+		t.Fatalf("want ILLEGAL got %s", tok.Type)
+	}
+}
+
+func TestNilDefault(t *testing.T) {
+	out := evalSrc(t, `let x; x;`)
+	if out.Inspect() != "nil" {
+		t.Fatalf("want nil got %s", out.Inspect())
+	}
+}
+
+func TestStringCmp(t *testing.T) {
+	out := evalSrc(t, `"a" < "b";`)
+	if out.Inspect() != "true" {
+		t.Fatalf("want true got %s", out.Inspect())
+	}
+}
+
+func TestBuiltins(t *testing.T) {
+	out := evalSrc(t, `len("hi");`)
+	if out.Inspect() != "2" {
+		t.Fatalf("want 2 got %s", out.Inspect())
+	}
+	out = evalSrc(t, `type(1) + "/" + str(num("3"));`)
+	if out.Inspect() != "NUMBER/3" {
+		t.Fatalf("want NUMBER/3 got %s", out.Inspect())
+	}
+	out = evalSrc(t, `min(3, 1, 2) + max(3, 1, 2) + abs(0 - 5);`)
+	if out.Inspect() != "12" {
+		t.Fatalf("want 12 got %s", out.Inspect())
+	}
+}
+
+func TestEmptyAndCommentOnly(t *testing.T) {
+	for _, src := range []string{``, `// just a comment`, `;;;`} {
+		p := NewParser(NewLexer(src))
+		prog := p.ParseProgram()
+		if len(p.Errors()) > 0 {
+			t.Fatalf("parse errors for %q: %v", src, p.Errors())
+		}
+		out := Eval(prog, NewEnv())
+		if _, ok := out.(*Nil); !ok {
+			t.Fatalf("want nil for %q, got %s", src, out.Inspect())
+		}
+	}
+}
+
+func TestAssignDefines(t *testing.T) {
+	out := evalSrc(t, `x = 5; x;`)
+	if out.Inspect() != "5" {
+		t.Fatalf("want 5 got %s", out.Inspect())
 	}
 }
