@@ -59,3 +59,19 @@ while (true) {
   if (n >= 3) { break; }
 }
 ```
+
+## functions
+
+```
+fn add(a, b) { return a + b; }
+
+// closures capture their environment
+fn counter() {
+  let n = 0;
+  fn inc() { n = n + 1; return n; }
+  return inc;
+}
+let c = counter();
+print(c()); // 1
+print(c()); // 2
+```
