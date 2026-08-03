@@ -97,7 +97,8 @@ func histPath() string {
 }
 
 func saveHistory(line string) {
-	if strings.TrimSpace(line) == "" {
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" || strings.HasPrefix(trimmed, ":") {
 		return
 	}
 	p := histPath()
