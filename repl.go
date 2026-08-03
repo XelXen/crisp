@@ -25,7 +25,8 @@ func StartRepl() {
 			break
 		}
 		line := sc.Text()
-		if strings.TrimSpace(line) == ":quit" && buf == "" {
+		if strings.TrimSpace(line) == ":quit" {
+			buf = ""
 			break
 		}
 		if strings.TrimSpace(line) == ":env" && buf == "" {
