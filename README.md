@@ -75,3 +75,5 @@ let c = counter();
 print(c()); // 1
 print(c()); // 2
 ```
+
+note: `x = ...` with no existing binding defines it in the current scope.
