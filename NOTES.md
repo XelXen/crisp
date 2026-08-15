@@ -20,3 +20,5 @@ strings == works. need if/else next.
 2026-03-14: let always defines locally, plain `=` updates nearest existing binding. shadowing works as expected.
 
 2026-05-09: confirmed fns return last value without explicit return. nice.
+
+2026-08-22: ran every example file end-to-end. all green: hello, fn, fib(10)=55, closure=15, loop=5/25, fizzbuzz, scope, vars, prime, implicit.
