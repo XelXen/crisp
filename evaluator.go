@@ -17,6 +17,9 @@ func Eval(node Node, env *Env) Object {
 			if rv, ok := res.(*ReturnValue); ok {
 				return rv.Value
 			}
+			if res != nil && (res.Type() == "BREAK" || res.Type() == "CONTINUE") {
+				return &Error{Message: "break/continue outside loop"}
+			}
 		}
 		return res
 	case *LetStatement:
@@ -153,6 +156,7 @@ func evalBlock(b *BlockStmt, env *Env) Object {
 
 func evalWhile(w *WhileStmt, env *Env) Object {
 	var res Object = NIL_OBJ_V
+	last := res
 	guard := 0
 	for {
 		cond := Eval(w.Cond, env)
@@ -175,12 +179,13 @@ func evalWhile(w *WhileStmt, env *Env) Object {
 		if rv, ok := res.(*ReturnValue); ok {
 			return rv
 		}
+		last = res
 		guard++
 		if guard > 1000000 {
 			return &Error{Message: "loop budget exceeded (infinite loop?)"}
 		}
 	}
-	return res
+	return last
 }
 
 var callDepth = 0
