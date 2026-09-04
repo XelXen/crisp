@@ -1,6 +1,6 @@
 # changelog
 
-## unreleased (0.1.0)
+## 0.1.0 (2026-09-09)
 - functions, closures, recursion (+ depth guard)
 - while, break/continue, if/else-if
 - numbers, strings (escapes), bools, nil
