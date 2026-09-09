@@ -12,7 +12,7 @@ func evalSrc(t *testing.T, src string) Object {
 	if len(p.Errors()) > 0 {
 		t.Fatalf("parse errors: %v", p.Errors())
 	}
-	out := Eval(prog, NewEnv())
+	out := Eval(prog, defaultEnv())
 	if e, ok := out.(*Error); ok {
 		t.Fatalf("eval error: %s", e.Inspect())
 	}
@@ -147,8 +147,8 @@ func TestBuiltins(t *testing.T) {
 		t.Fatalf("want NUMBER/3 got %s", out.Inspect())
 	}
 	out = evalSrc(t, `min(3, 1, 2) + max(3, 1, 2) + abs(0 - 5);`)
-	if out.Inspect() != "12" {
-		t.Fatalf("want 12 got %s", out.Inspect())
+	if out.Inspect() != "9" {
+		t.Fatalf("want 9 got %s", out.Inspect())
 	}
 }
 
