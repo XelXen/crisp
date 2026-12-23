@@ -256,3 +256,63 @@ func TestStatementForms(t *testing.T) {
 		}
 	}
 }
+
+func TestRuntimeErrorLines(t *testing.T) {
+	for src, want := range map[string]string{
+		"let a = 1;\nprint2(a);":                     "ERROR: undefined variable: print2 (did you forget let?) (line 2)",
+		"fn half(n) {\n  return n / 0;\n}\nhalf(4);": "ERROR: division by zero (line 2)",
+		"let s = \"a\"\n  - \"b\";":                  "ERROR: bad string op: - (line 2)",
+		"\n\n5(1);":                                  "ERROR: not a function: got NUMBER (line 3)",
+		"fn f() {\n  break;\n}\nf();":                "ERROR: break/continue outside loop (line 2)",
+	} {
+		if got := evalErr(t, src); got != want {
+			t.Errorf("%q:\nwant %s\ngot  %s", src, want, got)
+		}
+	}
+}
+
+func TestUnwinding(t *testing.T) {
+	for src, want := range map[string]string{
+		// return/break inside an operand must leave the function/loop
+		`fn f() { str(if (true) { return 5; }); return 6; } f();`:                             "5",
+		`fn f() { return 1 + if (true) { return 5; } else { 2 }; } f();`:                      "5",
+		`let n = 0; while (true) { n = n + 1; let x = if (n > 3) { break; } else { n }; } n;`: "4",
+	} {
+		if got := evalSrc(t, src).Inspect(); got != want {
+			t.Errorf("%s: want %s got %s", src, want, got)
+		}
+	}
+}
+
+func TestNumbersPrintPlainly(t *testing.T) {
+	for src, want := range map[string]string{
+		"1000000;": "1000000", "123456789;": "123456789", "0.1 + 0.2;": "0.30000000000000004",
+		"0 * -1;": "0", "1e20;": "100000000000000000000", "1e21;": "1e+21", "0.000001;": "0.000001",
+		"0.0000001;": "1e-07", "1e300 * 1e300;": "+Inf", "-1.5;": "-1.5",
+	} {
+		if got := evalSrc(t, src).Inspect(); got != want {
+			t.Errorf("%s want %s got %s", src, want, got)
+		}
+	}
+}
+
+func TestNotMatchesTruthiness(t *testing.T) {
+	out := evalSrc(t, `str(!"") + str(!"a") + str(!0) + str(!nil) + str(!print);`)
+	if out.Inspect() != "truefalsetruetruefalse" {
+		t.Fatalf("got %s", out.Inspect())
+	}
+}
+
+func TestLongLoopsAndDeepCalls(t *testing.T) {
+	out := evalSrc(t, `let i = 0; while (i < 1500000) { i = i + 1; } i;`)
+	if out.Inspect() != "1500000" {
+		t.Fatalf("got %s", out.Inspect())
+	}
+	out = evalSrc(t, `fn down(n) { if (n == 0) { return 0; } return 1 + down(n - 1); } down(9000);`)
+	if out.Inspect() != "9000" {
+		t.Fatalf("got %s", out.Inspect())
+	}
+	if msg := evalErr(t, `fn f(n) { return f(n + 1); } f(0);`); !strings.Contains(msg, "stack overflow") {
+		t.Fatalf("got %s", msg)
+	}
+}

@@ -64,7 +64,7 @@ type NumberLit struct {
 }
 
 func (n *NumberLit) exprNode()      {}
-func (n *NumberLit) String() string { return fmt.Sprintf("%v", n.Value) }
+func (n *NumberLit) String() string { return formatNum(n.Value) }
 
 type StringLit struct {
 	Value string

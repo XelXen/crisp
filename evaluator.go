@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"sync/atomic"
 )
 
 func Eval(node Node, env *Env) Object {
@@ -17,21 +18,21 @@ func Eval(node Node, env *Env) Object {
 			if rv, ok := res.(*ReturnValue); ok {
 				return rv.Value
 			}
-			if res != nil && (res.Type() == "BREAK" || res.Type() == "CONTINUE") {
-				return &Error{Message: "break/continue outside loop"}
+			if stops(res) {
+				return strayLoopJump(res)
 			}
 		}
 		return res
 	case *LetStatement:
 		v := Eval(n.Value, env)
-		if isError(v) {
+		if stops(v) {
 			return v
 		}
 		env.Set(n.Name, v)
 		return v
 	case *AssignStatement:
 		v := Eval(n.Value, env)
-		if isError(v) {
+		if stops(v) {
 			return v
 		}
 		env.Assign(n.Name, v)
@@ -42,7 +43,7 @@ func Eval(node Node, env *Env) Object {
 		return evalBlock(n, env)
 	case *IfExpr:
 		cond := Eval(n.Cond, env)
-		if isError(cond) {
+		if stops(cond) {
 			return cond
 		}
 		if isTruthy(cond) {
@@ -56,29 +57,29 @@ func Eval(node Node, env *Env) Object {
 	case *FnLit:
 		return &Function{Params: n.Params, Body: n.Body, Env: env}
 	case *BreakStmt:
-		return &BreakObj{}
+		return &BreakObj{Line: n.Line}
 	case *ContinueStmt:
-		return &ContinueObj{}
+		return &ContinueObj{Line: n.Line}
 	case *ReturnStmt:
 		v := Eval(n.Value, env)
-		if isError(v) {
+		if stops(v) {
 			return v
 		}
 		return &ReturnValue{Value: v}
 	case *CallExpr:
 		fn := Eval(n.Fn, env)
-		if isError(fn) {
+		if stops(fn) {
 			return fn
 		}
 		args := []Object{}
 		for _, a := range n.Args {
 			ev := Eval(a, env)
-			if isError(ev) {
+			if stops(ev) {
 				return ev
 			}
 			args = append(args, ev)
 		}
-		return applyFn(fn, args)
+		return at(n.Line, applyFn(fn, args))
 	case *NumberLit:
 		return &Number{Value: n.Value}
 	case *StringLit:
@@ -94,51 +95,51 @@ func Eval(node Node, env *Env) Object {
 		if v, ok := env.Get(n.Name); ok {
 			return v
 		}
-		return &Error{Message: "undefined variable: " + n.Name + " (did you forget let?)"}
+		return &Error{Message: "undefined variable: " + n.Name + " (did you forget let?)", Line: n.Line}
 	case *PrefixExpr:
 		right := Eval(n.Right, env)
-		if isError(right) {
+		if stops(right) {
 			return right
 		}
-		return evalPrefix(n.Op, right)
+		return at(n.Line, evalPrefix(n.Op, right))
 	case *InfixExpr:
 		if n.Op == "&&" {
 			left := Eval(n.Left, env)
-			if isError(left) {
+			if stops(left) {
 				return left
 			}
 			if !isTruthy(left) {
 				return FALSE_OBJ
 			}
 			right := Eval(n.Right, env)
-			if isError(right) {
+			if stops(right) {
 				return right
 			}
 			return boolObj(isTruthy(right))
 		}
 		if n.Op == "||" {
 			left := Eval(n.Left, env)
-			if isError(left) {
+			if stops(left) {
 				return left
 			}
 			if isTruthy(left) {
 				return TRUE_OBJ
 			}
 			right := Eval(n.Right, env)
-			if isError(right) {
+			if stops(right) {
 				return right
 			}
 			return boolObj(isTruthy(right))
 		}
 		left := Eval(n.Left, env)
-		if isError(left) {
+		if stops(left) {
 			return left
 		}
 		right := Eval(n.Right, env)
-		if isError(right) {
+		if stops(right) {
 			return right
 		}
-		return evalInfix(n.Op, left, right)
+		return at(n.Line, evalInfix(n.Op, left, right))
 	}
 	return NIL_OBJ_V
 }
@@ -147,96 +148,109 @@ func evalBlock(b *BlockStmt, env *Env) Object {
 	var res Object = NIL_OBJ_V
 	for _, s := range b.Statements {
 		res = Eval(s, env)
-		if res != nil && (res.Type() == ERROR_OBJ || res.Type() == "RETURN" || res.Type() == "BREAK" || res.Type() == "CONTINUE") {
+		if stops(res) {
 			return res
 		}
 	}
 	return res
 }
 
+// evalWhile yields the value of the last body run that went to the end.
 func evalWhile(w *WhileStmt, env *Env) Object {
-	var res Object = NIL_OBJ_V
-	last := res
-	guard := 0
+	var last Object = NIL_OBJ_V
 	for {
+		if interrupted.Load() {
+			return &Error{Message: "interrupted"}
+		}
 		cond := Eval(w.Cond, env)
-		if isError(cond) {
+		if stops(cond) {
 			return cond
 		}
 		if !isTruthy(cond) {
-			break
+			return last
 		}
-		res = Eval(w.Body, env)
-		if e, ok := res.(*Error); ok {
-			return e
-		}
-		if _, ok := res.(*BreakObj); ok {
-			break
-		}
-		if _, ok := res.(*ContinueObj); ok {
+		res := Eval(w.Body, env)
+		switch res.(type) {
+		case *BreakObj:
+			return last
+		case *ContinueObj:
 			continue
-		}
-		if rv, ok := res.(*ReturnValue); ok {
-			return rv
+		case *Error, *ReturnValue:
+			return res
 		}
 		last = res
-		guard++
-		if guard > 1000000 {
-			return &Error{Message: "loop budget exceeded (infinite loop?)"}
-		}
 	}
-	return last
 }
+
+// interrupted is raised by ctrl-c in the repl to stop runaway code.
+var interrupted atomic.Bool
+
+const maxCallDepth = 10000
 
 var callDepth = 0
 
 func applyFn(fn Object, args []Object) Object {
-	if b, ok := fn.(*Builtin); ok {
-		return b.Fn(args...)
-	}
-	if f, ok := fn.(*Function); ok {
-		callDepth++
-		if callDepth > 1000 {
-			callDepth--
-			return &Error{Message: "stack overflow (recursion too deep?)"}
-		}
+	switch f := fn.(type) {
+	case *Builtin:
+		return f.Fn(args...)
+	case *Function:
 		if len(args) != len(f.Params) {
-			callDepth--
 			return &Error{Message: fmt.Sprintf("wrong number of args: want %d got %d", len(f.Params), len(args))}
 		}
-		callEnv := NewEnclosed(f.Env)
-		for i, par := range f.Params {
-			if i < len(args) {
-				callEnv.Set(par, args[i])
-			} else {
-				callEnv.Set(par, NIL_OBJ_V)
-			}
+		if callDepth >= maxCallDepth {
+			return &Error{Message: "stack overflow (recursion too deep?)"}
 		}
-		res := Eval(f.Body, callEnv)
+		if interrupted.Load() {
+			return &Error{Message: "interrupted"}
+		}
+		env := NewEnclosed(f.Env)
+		for i, name := range f.Params {
+			env.Set(name, args[i])
+		}
+		callDepth++
+		res := Eval(f.Body, env)
 		callDepth--
 		if rv, ok := res.(*ReturnValue); ok {
 			return rv.Value
 		}
-		if res != nil && (res.Type() == "BREAK" || res.Type() == "CONTINUE") {
-			return &Error{Message: "break/continue outside loop"}
-		}
-		return res
+		return strayLoopJump(res)
 	}
 	return &Error{Message: "not a function: got " + string(fn.Type())}
 }
 
-func isError(o Object) bool {
-	if o == nil {
-		return false
+// stops reports whether o has to unwind instead of being used as a value:
+// an error, or a return/break/continue on its way to the enclosing fn or loop.
+func stops(o Object) bool {
+	switch o.(type) {
+	case *Error, *ReturnValue, *BreakObj, *ContinueObj:
+		return true
 	}
-	_, ok := o.(*Error)
-	return ok
+	return false
+}
+
+// at stamps an error with the line it happened on, unless it already has one.
+func at(line int, o Object) Object {
+	if e, ok := o.(*Error); ok && e.Line == 0 {
+		e.Line = line
+	}
+	return o
+}
+
+// strayLoopJump turns a break/continue that found no loop into an error.
+func strayLoopJump(o Object) Object {
+	switch j := o.(type) {
+	case *BreakObj:
+		return &Error{Message: "break/continue outside loop", Line: j.Line}
+	case *ContinueObj:
+		return &Error{Message: "break/continue outside loop", Line: j.Line}
+	}
+	return o
 }
 
 func evalPrefix(op string, right Object) Object {
 	switch op {
 	case "!":
-		return evalBang(right)
+		return boolObj(!isTruthy(right))
 	case "-":
 		if n, ok := right.(*Number); ok {
 			return &Number{Value: -n.Value}
@@ -244,25 +258,6 @@ func evalPrefix(op string, right Object) Object {
 		return &Error{Message: "minus on non-number"}
 	}
 	return &Error{Message: "unknown prefix: " + op}
-}
-
-func evalBang(o Object) Object {
-	switch v := o.(type) {
-	case *Bool:
-		if v.Value {
-			return FALSE_OBJ
-		}
-		return TRUE_OBJ
-	case *Nil:
-		return TRUE_OBJ
-	case *Number:
-		if v.Value == 0 {
-			return TRUE_OBJ
-		}
-		return FALSE_OBJ
-	default:
-		return FALSE_OBJ
-	}
 }
 
 func evalInfix(op string, left, right Object) Object {

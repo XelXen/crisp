@@ -4,57 +4,57 @@ package main
 type TokenType string
 
 const (
-	ILLEGAL = "ILLEGAL"
-	EOF     = "EOF"
-	IDENT   = "IDENT"
-	NUMBER  = "NUMBER"
-	STRING  = "STRING"
-	ASSIGN  = "="
-	PLUS    = "+"
-	MINUS   = "-"
-	BANG    = "!"
-	SLASH   = "/"
-	ASTERISK = "*"
-	PERCENT = "%"
-	LT      = "<"
-	GT      = ">"
-	EQ      = "=="
-	NOT_EQ  = "!="
-	LTE     = "<="
-	GTE     = ">="
-	COMMA   = ","
+	ILLEGAL   = "ILLEGAL"
+	EOF       = "EOF"
+	IDENT     = "IDENT"
+	NUMBER    = "NUMBER"
+	STRING    = "STRING"
+	ASSIGN    = "="
+	PLUS      = "+"
+	MINUS     = "-"
+	BANG      = "!"
+	SLASH     = "/"
+	ASTERISK  = "*"
+	PERCENT   = "%"
+	LT        = "<"
+	GT        = ">"
+	EQ        = "=="
+	NOT_EQ    = "!="
+	LTE       = "<="
+	GTE       = ">="
+	COMMA     = ","
 	SEMICOLON = ";"
-	LPAREN  = "("
-	RPAREN  = ")"
-	LBRACE  = "{"
-	RBRACE  = "}"
-	AND     = "&&"
-	OR      = "||"
-	FUNCTION = "FN"
-	LET     = "LET"
-	IF      = "IF"
-	ELSE    = "ELSE"
-	WHILE   = "WHILE"
-	RETURN  = "RETURN"
-	BREAK   = "BREAK"
-	CONTINUE = "CONTINUE"
-	TRUE    = "TRUE"
-	FALSE   = "FALSE"
-	NIL     = "NIL"
+	LPAREN    = "("
+	RPAREN    = ")"
+	LBRACE    = "{"
+	RBRACE    = "}"
+	AND       = "&&"
+	OR        = "||"
+	FUNCTION  = "FN"
+	LET       = "LET"
+	IF        = "IF"
+	ELSE      = "ELSE"
+	WHILE     = "WHILE"
+	RETURN    = "RETURN"
+	BREAK     = "BREAK"
+	CONTINUE  = "CONTINUE"
+	TRUE      = "TRUE"
+	FALSE     = "FALSE"
+	NIL       = "NIL"
 )
 
 var keywords = map[string]TokenType{
-	"fn":     FUNCTION,
-	"let":    LET,
-	"if":     IF,
-	"else":   ELSE,
-	"while":  WHILE,
-	"return": RETURN,
-	"break":  BREAK,
+	"fn":       FUNCTION,
+	"let":      LET,
+	"if":       IF,
+	"else":     ELSE,
+	"while":    WHILE,
+	"return":   RETURN,
+	"break":    BREAK,
 	"continue": CONTINUE,
-	"true":   TRUE,
-	"false":  FALSE,
-	"nil":    NIL,
+	"true":     TRUE,
+	"false":    FALSE,
+	"nil":      NIL,
 }
 
 func LookupIdent(ident string) TokenType {

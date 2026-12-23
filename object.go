@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"math"
+	"strconv"
+)
 
 type ObjectType string
 
@@ -20,7 +23,19 @@ type Object interface {
 type Number struct{ Value float64 }
 
 func (n *Number) Type() ObjectType { return NUMBER_OBJ }
-func (n *Number) Inspect() string  { return fmt.Sprintf("%v", n.Value) }
+func (n *Number) Inspect() string  { return formatNum(n.Value) }
+
+// formatNum prints everyday numbers plainly (1000000, not 1e+06) and keeps
+// exponents for values whose digits would run on: below 1e-6, from 1e21 up.
+func formatNum(v float64) string {
+	if v == 0 {
+		return "0" // no "-0"
+	}
+	if a := math.Abs(v); a < 1e-6 || a >= 1e21 {
+		return strconv.FormatFloat(v, 'g', -1, 64)
+	}
+	return strconv.FormatFloat(v, 'f', -1, 64)
+}
 
 type Bool struct{ Value bool }
 
@@ -42,10 +57,18 @@ type Nil struct{}
 func (n *Nil) Type() ObjectType { return NIL_OBJ }
 func (n *Nil) Inspect() string  { return "nil" }
 
-type Error struct{ Message string }
+type Error struct {
+	Message string
+	Line    int // 0 until the evaluator knows it
+}
 
 func (e *Error) Type() ObjectType { return ERROR_OBJ }
-func (e *Error) Inspect() string  { return "ERROR: " + e.Message }
+func (e *Error) Inspect() string {
+	if e.Line == 0 {
+		return "ERROR: " + e.Message
+	}
+	return "ERROR: " + e.Message + " (line " + strconv.Itoa(e.Line) + ")"
+}
 
 type Function struct {
 	Params []string
@@ -63,12 +86,12 @@ type ReturnValue struct {
 func (r *ReturnValue) Type() ObjectType { return "RETURN" }
 func (r *ReturnValue) Inspect() string  { return r.Value.Inspect() }
 
-type BreakObj struct{}
+type BreakObj struct{ Line int }
 
 func (b *BreakObj) Type() ObjectType { return "BREAK" }
 func (b *BreakObj) Inspect() string  { return "<break>" }
 
-type ContinueObj struct{}
+type ContinueObj struct{ Line int }
 
 func (c *ContinueObj) Type() ObjectType { return "CONTINUE" }
 func (c *ContinueObj) Inspect() string  { return "<continue>" }
