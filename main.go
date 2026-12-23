@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 )
 
@@ -13,7 +14,7 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 {
-		data, err := os.ReadFile(os.Args[1])
+		data, err := readSource(os.Args[1])
 		if err != nil {
 			fmt.Println("cant read file:", err)
 			os.Exit(1)
@@ -35,4 +36,12 @@ func main() {
 		return
 	}
 	StartRepl()
+}
+
+// readSource takes a file name, or - for a program that comes through a pipe.
+func readSource(name string) ([]byte, error) {
+	if name == "-" {
+		return io.ReadAll(os.Stdin)
+	}
+	return os.ReadFile(name)
 }

@@ -6,6 +6,7 @@ expression-oriented, curly braces, `fn` functions, closures, a repl.
 ```sh
 go run . examples/fib.crisp   # run a file
 go run .                      # start the repl
+echo 'print(1 + 2);' | go run . -   # run what comes through a pipe
 go test ./...                 # tests
 ```
 

@@ -9,6 +9,7 @@
 - `!""` is true now, like `if ("")` always was
 - return/break inside an operand or argument unwind instead of leaking a value
 - assigning to a builtin's name shadows it instead of replacing it everywhere
+- `crisp -` runs a program that comes through a pipe
 - input() gives nil at the end of input and no longer loses piped lines
 - fixed: two comment lines in a row, `let x;` `return;` and `;;` inside fn,
   `if (a) > 3`, missing } accepted silently, "line 0" errors, utf-8 strings,
