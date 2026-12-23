@@ -53,6 +53,7 @@ func (e *ExprStatement) String() string { return e.Expr.String() }
 
 type Ident struct {
 	Name string
+	Line int
 }
 
 func (i *Ident) exprNode()      {}
@@ -88,8 +89,8 @@ type BlockStmt struct {
 	Statements []Statement
 }
 
-func (b *BlockStmt) stmtNode()      {}
-func (b *BlockStmt) exprNode()      {}
+func (b *BlockStmt) stmtNode() {}
+func (b *BlockStmt) exprNode() {}
 func (b *BlockStmt) String() string {
 	s := "{"
 	for _, st := range b.Statements {
@@ -107,13 +108,13 @@ func (w2 *WhileStmt) stmtNode()      {}
 func (w2 *WhileStmt) String() string { return "while " + w2.Cond.String() + " " + w2.Body.String() }
 
 type IfExpr struct {
-	Cond Expression
+	Cond   Expression
 	Conseq *BlockStmt
 	Altern *BlockStmt
 }
 
-func (i *IfExpr) exprNode()      {}
-func (i *IfExpr) stmtNode()      {}
+func (i *IfExpr) exprNode() {}
+func (i *IfExpr) stmtNode() {}
 func (i *IfExpr) String() string {
 	s := "if " + i.Cond.String() + " " + i.Conseq.String()
 	if i.Altern != nil {
@@ -123,6 +124,7 @@ func (i *IfExpr) String() string {
 }
 
 type FnLit struct {
+	Name   string // empty for anonymous functions
 	Params []string
 	Body   *BlockStmt
 }
@@ -130,12 +132,12 @@ type FnLit struct {
 func (f *FnLit) exprNode()      {}
 func (f *FnLit) String() string { return "fn(...){...}" }
 
-type BreakStmt struct{}
+type BreakStmt struct{ Line int }
 
 func (b *BreakStmt) stmtNode()      {}
 func (b *BreakStmt) String() string { return "break" }
 
-type ContinueStmt struct{}
+type ContinueStmt struct{ Line int }
 
 func (c *ContinueStmt) stmtNode()      {}
 func (c *ContinueStmt) String() string { return "continue" }
@@ -150,9 +152,10 @@ func (r *ReturnStmt) String() string { return "return " + r.Value.String() }
 type CallExpr struct {
 	Fn   Expression
 	Args []Expression
+	Line int
 }
 
-func (c *CallExpr) exprNode()      {}
+func (c *CallExpr) exprNode() {}
 func (c *CallExpr) String() string {
 	s := c.Fn.String() + "("
 	for i, a := range c.Args {
@@ -167,6 +170,7 @@ func (c *CallExpr) String() string {
 type PrefixExpr struct {
 	Op    string
 	Right Expression
+	Line  int
 }
 
 func (p *PrefixExpr) exprNode()      {}
@@ -176,6 +180,7 @@ type InfixExpr struct {
 	Left  Expression
 	Op    string
 	Right Expression
+	Line  int
 }
 
 func (i *InfixExpr) exprNode()      {}

@@ -214,3 +214,45 @@ func TestLexerWords(t *testing.T) {
 		}
 	}
 }
+
+func parseErr(src string) string {
+	p := NewParser(NewLexer(src))
+	p.ParseProgram()
+	return strings.Join(p.Errors(), "|")
+}
+
+func TestParseErrors(t *testing.T) {
+	for src, want := range map[string]string{
+		"let x = 1;\nlet y = (3;": "line 2: expected ) to close ( from line 2, got ;",
+		"print(1\nprint(2)":       "line 2: expected ) after arguments, got name print",
+		"fn f() {\n  print(1);\n": "line 3: expected } to close { from line 1",
+		"let = 5;":                "line 1: expected a name after let, got =",
+		"let x 5;":                "line 1: expected = after let x, got number 5",
+		"1 + ;":                   "line 1: expected an expression, got ;",
+		"let a = 1 @ 2;":          `line 1: expected an expression, got unexpected character "@"`,
+		"print(\"abc":             "line 1: expected an expression, got unterminated string literal",
+		"if (true) print(1);":     "line 1: expected { after if condition, got name print",
+		"fn (1) { }":              "line 1: expected a name as parameter name, got number 1",
+	} {
+		if got := parseErr(src); got != want {
+			t.Errorf("%q:\nwant %s\ngot  %s", src, want, got)
+		}
+	}
+}
+
+func TestStatementForms(t *testing.T) {
+	for src, want := range map[string]string{
+		`fn f() { let x; x = 5; ; return x; } f();`:            "5",
+		`fn f() { return; } f();`:                              "nil",
+		`fn f() { return } f();`:                               "nil",
+		`fn f() { fn g() { 1 }; g() } f();`:                    "1",
+		`let a = 5; if (a) > 3 { "yes" } else { "no" }`:        "yes",
+		`let a = 1; let b = 0; if (a) && (b) { 1 } else { 2 }`: "2",
+		`let i = 0; while (i) < 4 { i = i + 1; } i;`:           "4",
+		`let a = 1 let b = 2 a + b`:                            "3",
+	} {
+		if got := evalSrc(t, src).Inspect(); got != want {
+			t.Errorf("%s: want %s got %s", src, want, got)
+		}
+	}
+}
