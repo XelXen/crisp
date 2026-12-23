@@ -20,6 +20,7 @@ const (
 
 var precedences = map[TokenType]int{
 	LPAREN:   CALL,
+	LBRACKET: CALL,
 	OR:       OR_PREC,
 	AND:      AND_PREC,
 	EQ:       EQUALS,
@@ -134,6 +135,18 @@ func (p *Parser) parseStmt() Statement {
 		}
 	}
 	expr := p.parseExpr(LOWEST)
+	if p.peek.Type == ASSIGN {
+		target, ok := expr.(*IndexExpr)
+		if !ok {
+			p.fail(p.peek.Line, "can only assign to a name or an element like a[i]")
+			return nil
+		}
+		p.next()
+		p.next()
+		value := p.parseExpr(LOWEST)
+		p.skipSemicolon()
+		return &IndexAssign{Target: target, Value: value}
+	}
 	p.skipSemicolon()
 	return &ExprStatement{Expr: expr}
 }
@@ -205,6 +218,8 @@ func (p *Parser) parseExpr(prec int) Expression {
 		if !p.expectPeek(RPAREN, "to close ( from line "+strconv.Itoa(line)) {
 			return left
 		}
+	case LBRACKET:
+		left = &ArrayLit{Items: p.parseList(RBRACKET, "after array items")}
 	// fn, if and { } end at their closing brace. nothing may follow it, so a
 	// new statement can start right after without a semicolon.
 	case FUNCTION:
@@ -220,7 +235,18 @@ func (p *Parser) parseExpr(prec int) Expression {
 	for prec < p.peekPrec() {
 		p.next()
 		if p.cur.Type == LPAREN {
-			left = p.parseCall(left)
+			line := p.cur.Line
+			left = &CallExpr{Fn: left, Args: p.parseList(RPAREN, "after arguments"), Line: line}
+			continue
+		}
+		if p.cur.Type == LBRACKET {
+			ix := &IndexExpr{Left: left, Line: p.cur.Line}
+			p.next()
+			ix.Index = p.parseExpr(LOWEST)
+			left = ix
+			if !p.expectPeek(RBRACKET, "after index") {
+				return left
+			}
 			continue
 		}
 		op, line, opPrec := p.cur.Literal, p.cur.Line, precedences[p.cur.Type]
@@ -288,23 +314,20 @@ func (p *Parser) parseWhile() Statement {
 	return w
 }
 
-// parseCall starts on the ( after the callee.
-func (p *Parser) parseCall(fn Expression) Expression {
-	call := &CallExpr{Fn: fn, Args: []Expression{}, Line: p.cur.Line}
-	if p.peek.Type == RPAREN {
+// parseList reads comma separated expressions up to the closing token. It
+// starts on the opening one. A trailing comma is fine.
+func (p *Parser) parseList(closing TokenType, where string) []Expression {
+	list := []Expression{}
+	for p.peek.Type != closing {
 		p.next()
-		return call
-	}
-	for {
-		p.next()
-		call.Args = append(call.Args, p.parseExpr(LOWEST))
+		list = append(list, p.parseExpr(LOWEST))
 		if p.peek.Type != COMMA {
 			break
 		}
 		p.next()
 	}
-	p.expectPeek(RPAREN, "after arguments")
-	return call
+	p.expectPeek(closing, where)
+	return list
 }
 
 // parseFn starts on the token before the ( of the parameter list.

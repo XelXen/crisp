@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"strconv"
+	"strings"
 )
 
 type ObjectType string
@@ -13,6 +14,7 @@ const (
 	STRING_OBJ = "STRING"
 	NIL_OBJ    = "NIL"
 	ERROR_OBJ  = "ERROR"
+	ARRAY_OBJ  = "ARRAY"
 )
 
 type Object interface {
@@ -51,6 +53,43 @@ type Str struct{ Value string }
 
 func (s *Str) Type() ObjectType { return STRING_OBJ }
 func (s *Str) Inspect() string  { return s.Value }
+
+// Array is a growable list, shared by reference like functions are.
+type Array struct {
+	Items []Object
+	depth int // >0 while Inspect is inside it, so cycles print as [...]
+}
+
+func (a *Array) Type() ObjectType { return ARRAY_OBJ }
+func (a *Array) Inspect() string  { return a.inspect(0) }
+
+// arrays nested deeper than this print as [...]
+const maxPrintDepth = 100
+
+func (a *Array) inspect(level int) string {
+	if a.depth > 0 || level >= maxPrintDepth {
+		return "[...]"
+	}
+	a.depth++
+	defer func() { a.depth-- }()
+	parts := make([]string, len(a.Items))
+	for i, item := range a.Items {
+		switch v := item.(type) {
+		case *Str:
+			parts[i] = quote(v.Value)
+		case *Array:
+			parts[i] = v.inspect(level + 1)
+		default:
+			parts[i] = item.Inspect()
+		}
+	}
+	return "[" + strings.Join(parts, ", ") + "]"
+}
+
+var quoteReplacer = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\t", `\t`, "\r", `\r`, "\x1b", `\e`)
+
+// quote writes s as it would look in source, for strings inside arrays.
+func quote(s string) string { return `"` + quoteReplacer.Replace(s) + `"` }
 
 type Nil struct{}
 
@@ -111,9 +150,11 @@ var (
 )
 
 // Env is a chained scope: lookups walk outwards, lets define locally.
+// The outermost one holds the builtins and is read-only for programs.
 type Env struct {
-	store map[string]Object
-	outer *Env
+	store  map[string]Object
+	outer  *Env
+	frozen bool
 }
 
 func NewEnv() *Env {
@@ -140,14 +181,12 @@ func (e *Env) Set(name string, val Object) Object {
 }
 
 // Assign updates the nearest existing binding, or defines locally.
+// Builtins don't count: assigning to one shadows it instead.
 func (e *Env) Assign(name string, val Object) Object {
-	if _, ok := e.store[name]; ok {
-		e.store[name] = val
-		return val
-	}
-	if e.outer != nil {
-		if _, ok := e.outer.Get(name); ok {
-			return e.outer.Assign(name, val)
+	for s := e; s != nil && !s.frozen; s = s.outer {
+		if _, ok := s.store[name]; ok {
+			s.store[name] = val
+			return val
 		}
 	}
 	e.store[name] = val

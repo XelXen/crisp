@@ -110,6 +110,10 @@ func (l *Lexer) scan() Token {
 		tok = newToken(LBRACE, l.ch)
 	case '}':
 		tok = newToken(RBRACE, l.ch)
+	case '[':
+		tok = newToken(LBRACKET, l.ch)
+	case ']':
+		tok = newToken(RBRACKET, l.ch)
 	case '"':
 		s := l.readString()
 		if l.ch == 0 {

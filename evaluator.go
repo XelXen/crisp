@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"sync/atomic"
 )
 
@@ -80,6 +81,40 @@ func Eval(node Node, env *Env) Object {
 			args = append(args, ev)
 		}
 		return at(n.Line, applyFn(fn, args))
+	case *ArrayLit:
+		arr := &Array{Items: make([]Object, 0, len(n.Items))}
+		for _, it := range n.Items {
+			v := Eval(it, env)
+			if stops(v) {
+				return v
+			}
+			arr.Items = append(arr.Items, v)
+		}
+		return arr
+	case *IndexExpr:
+		left := Eval(n.Left, env)
+		if stops(left) {
+			return left
+		}
+		index := Eval(n.Index, env)
+		if stops(index) {
+			return index
+		}
+		return at(n.Line, evalIndex(left, index))
+	case *IndexAssign:
+		left := Eval(n.Target.Left, env)
+		if stops(left) {
+			return left
+		}
+		index := Eval(n.Target.Index, env)
+		if stops(index) {
+			return index
+		}
+		v := Eval(n.Value, env)
+		if stops(v) {
+			return v
+		}
+		return at(n.Target.Line, setIndex(left, index, v))
 	case *NumberLit:
 		return &Number{Value: n.Value}
 	case *StringLit:
@@ -258,6 +293,55 @@ func evalPrefix(op string, right Object) Object {
 		return &Error{Message: "minus on non-number"}
 	}
 	return &Error{Message: "unknown prefix: " + op}
+}
+
+// checkIndex turns an index value into an offset below length.
+func checkIndex(index Object, length int) (int, *Error) {
+	n, ok := index.(*Number)
+	if !ok {
+		return 0, &Error{Message: "index must be a number, got " + string(index.Type())}
+	}
+	if n.Value != math.Trunc(n.Value) {
+		return 0, &Error{Message: "index must be a whole number, got " + n.Inspect()}
+	}
+	if !(n.Value >= 0 && n.Value < float64(length)) {
+		return 0, &Error{Message: "index " + n.Inspect() + " out of range (length " + strconv.Itoa(length) + ")"}
+	}
+	return int(n.Value), nil
+}
+
+func evalIndex(left, index Object) Object {
+	switch v := left.(type) {
+	case *Array:
+		i, err := checkIndex(index, len(v.Items))
+		if err != nil {
+			return err
+		}
+		return v.Items[i]
+	case *Str:
+		chars := []rune(v.Value)
+		i, err := checkIndex(index, len(chars))
+		if err != nil {
+			return err
+		}
+		return &Str{Value: string(chars[i])}
+	}
+	return &Error{Message: "cannot index " + string(left.Type())}
+}
+
+func setIndex(left, index, v Object) Object {
+	switch l := left.(type) {
+	case *Array:
+		i, err := checkIndex(index, len(l.Items))
+		if err != nil {
+			return err
+		}
+		l.Items[i] = v
+		return v
+	case *Str:
+		return &Error{Message: "strings cannot be changed in place"}
+	}
+	return &Error{Message: "cannot index " + string(left.Type())}
 }
 
 func evalInfix(op string, left, right Object) Object {

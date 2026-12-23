@@ -28,6 +28,8 @@ const (
 	RPAREN    = ")"
 	LBRACE    = "{"
 	RBRACE    = "}"
+	LBRACKET  = "["
+	RBRACKET  = "]"
 	AND       = "&&"
 	OR        = "||"
 	FUNCTION  = "FN"

@@ -167,6 +167,40 @@ func (c *CallExpr) String() string {
 	return s + ")"
 }
 
+type ArrayLit struct {
+	Items []Expression
+}
+
+func (a *ArrayLit) exprNode() {}
+func (a *ArrayLit) String() string {
+	s := "["
+	for i, it := range a.Items {
+		if i > 0 {
+			s += ", "
+		}
+		s += it.String()
+	}
+	return s + "]"
+}
+
+type IndexExpr struct {
+	Left  Expression
+	Index Expression
+	Line  int
+}
+
+func (i *IndexExpr) exprNode()      {}
+func (i *IndexExpr) String() string { return i.Left.String() + "[" + i.Index.String() + "]" }
+
+// IndexAssign is a[i] = v.
+type IndexAssign struct {
+	Target *IndexExpr
+	Value  Expression
+}
+
+func (a *IndexAssign) stmtNode()      {}
+func (a *IndexAssign) String() string { return a.Target.String() + " = " + a.Value.String() }
+
 type PrefixExpr struct {
 	Op    string
 	Right Expression
