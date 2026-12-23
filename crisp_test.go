@@ -172,3 +172,45 @@ func TestAssignDefines(t *testing.T) {
 		t.Fatalf("want 5 got %s", out.Inspect())
 	}
 }
+
+func tokens(src string) []Token {
+	l := NewLexer(src)
+	out := []Token{}
+	for {
+		t := l.NextToken()
+		if t.Type == EOF {
+			return out
+		}
+		out = append(out, t)
+	}
+}
+
+func TestCommentRuns(t *testing.T) {
+	got := tokens("// one\n// two\n\n  // three\nx // tail\n// end")
+	if len(got) != 1 || got[0].Literal != "x" {
+		t.Fatalf("want only x, got %v", got)
+	}
+}
+
+func TestTokenLines(t *testing.T) {
+	got := tokens("a +\n// note\n b\n\n;\"s\"")
+	want := []int{1, 1, 3, 5, 5}
+	for i, line := range want {
+		if got[i].Line != line {
+			t.Fatalf("token %q: want line %d got %d", got[i].Literal, line, got[i].Line)
+		}
+	}
+}
+
+func TestLexerWords(t *testing.T) {
+	got := tokens(`x1 1e5 2.5e-3 3e "é\e\r"`)
+	want := []string{"x1", "1e5", "2.5e-3", "3", "e", "é\x1b\r"}
+	if len(got) != len(want) {
+		t.Fatalf("want %d tokens, got %v", len(want), got)
+	}
+	for i, w := range want {
+		if got[i].Literal != w {
+			t.Fatalf("want %q got %q", w, got[i].Literal)
+		}
+	}
+}

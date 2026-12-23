@@ -28,17 +28,17 @@ func (l *Lexer) readChar() {
 	l.readPosition++
 }
 
-// NextToken scans and returns the next token.
+// NextToken scans and returns the next token, stamped with the line it starts on.
 func (l *Lexer) NextToken() Token {
+	l.skipBlank()
+	line := l.line
+	tok := l.scan()
+	tok.Line = line
+	return tok
+}
+
+func (l *Lexer) scan() Token {
 	var tok Token
-	l.skipWhitespace()
-	tok.Line = l.line
-	if l.ch == '/' && l.peekChar() == '/' {
-		for l.ch != '\n' && l.ch != 0 {
-			l.readChar()
-		}
-		l.skipWhitespace()
-	}
 	switch l.ch {
 	case '=':
 		if l.peekChar() == '=' {
@@ -146,15 +146,25 @@ func (l *Lexer) peekChar() byte {
 	return l.input[l.readPosition]
 }
 
-func (l *Lexer) skipWhitespace() {
-	for l.ch == ' ' || l.ch == '\t' || l.ch == '\n' || l.ch == '\r' {
-		l.readChar()
+// skipBlank skips whitespace and any number of // comments.
+func (l *Lexer) skipBlank() {
+	for {
+		switch {
+		case l.ch == ' ' || l.ch == '\t' || l.ch == '\n' || l.ch == '\r':
+			l.readChar()
+		case l.ch == '/' && l.peekChar() == '/':
+			for l.ch != '\n' && l.ch != 0 {
+				l.readChar()
+			}
+		default:
+			return
+		}
 	}
 }
 
 func (l *Lexer) readIdentifier() string {
 	pos := l.position
-	for isLetter(l.ch) {
+	for isLetter(l.ch) || isDigit(l.ch) {
 		l.readChar()
 	}
 	return l.input[pos:l.position]
@@ -169,11 +179,27 @@ func (l *Lexer) readNumber() string {
 		}
 		l.readChar()
 	}
+	// exponent, only when digits really follow: 1e5, 2.5e-3
+	if l.ch == 'e' || l.ch == 'E' {
+		next := l.readPosition
+		if next < len(l.input) && (l.input[next] == '+' || l.input[next] == '-') {
+			next++
+		}
+		if next < len(l.input) && isDigit(l.input[next]) {
+			for l.position < next {
+				l.readChar()
+			}
+			for isDigit(l.ch) {
+				l.readChar()
+			}
+		}
+	}
 	return l.input[pos:l.position]
 }
 
+// readString works on bytes, so utf-8 text passes through untouched.
 func (l *Lexer) readString() string {
-	out := ""
+	out := []byte{}
 	for {
 		l.readChar()
 		if l.ch == '"' || l.ch == 0 {
@@ -183,21 +209,21 @@ func (l *Lexer) readString() string {
 			l.readChar()
 			switch l.ch {
 			case 'n':
-				out += "\n"
+				out = append(out, '\n')
 			case 't':
-				out += "\t"
-			case '"':
-				out += "\""
-			case '\\':
-				out += "\\"
+				out = append(out, '\t')
+			case 'r':
+				out = append(out, '\r')
+			case 'e':
+				out = append(out, 0x1b) // escape, for terminal colors
 			default:
-				out += string(l.ch)
+				out = append(out, l.ch) // covers \" and \\
 			}
 			continue
 		}
-		out += string(l.ch)
+		out = append(out, l.ch)
 	}
-	return out
+	return string(out)
 }
 
 func newToken(t TokenType, ch byte) Token {
