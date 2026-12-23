@@ -319,7 +319,7 @@ func evalIndex(left, index Object) Object {
 		}
 		return v.Items[i]
 	case *Str:
-		chars := []rune(v.Value)
+		chars := v.Chars()
 		i, err := checkIndex(index, len(chars))
 		if err != nil {
 			return err

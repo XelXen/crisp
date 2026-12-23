@@ -35,13 +35,23 @@ while (i < 5) {
   if (i % 2 == 0) { continue; }
   if (i > 4) { break; }
 }
+
+let langs = ["go", "rust"];
+push(langs, "crisp");
+langs[0] = "c";
+print(langs, len(langs));     // ["c", "rust", "crisp"] 3
+print("crisp"[0]);            // c
 ```
 
 ## types
 
-number (float64), string, bool, nil.
+number (float64), string, bool, nil, array, functions.
 operators: `+ - * / %`, `< <= > >= == !=`, `&& || !` (short-circuit), unary `-`/`!`.
 `+` concatenates strings. strings compare lexicographically.
+
+arrays grow with `push` and are shared, not copied: after `let b = a` both names
+mean the same array. `a[i]` starts at 0. strings index by character and can't be
+changed in place. escapes: `\n \t \r \" \\` and `\e` for terminal colors.
 
 ## truthiness
 
@@ -52,19 +62,44 @@ operators: `+ - * / %`, `< <= > >= == !=`, `&& || !` (short-circuit), unary `-`/
 - `let x = ...` (or bare `let x;` for nil) defines in the current scope.
 - `x = ...` updates the nearest existing binding, else defines locally.
 - functions capture their definition environment (closures, first-class).
-- `break`/`continue` only in `while`; `return` only in `fn`.
+- `break`/`continue` only in `while`. `return` leaves the `fn`, or the program.
+- builtins sit outside the global scope: `let len = 3` shadows one, nothing changes it.
+
+a function gives back its last value when it has no `return`.
 
 ## builtins
 
-print, len, type, str, num, clock, input, abs, min, max.
+| | |
+|---|---|
+| `print(a, b)` `input(prompt)` | `input` gives nil when the input ends |
+| `str(x)` `num(x)` `type(x)` | |
+| `len(x)` `slice(x, from, to)` | strings and arrays, `to` is optional and not included |
+| `push(a, x)` `pop(a)` | change the array, `pop` gives nil when it is empty |
+| `code("a")` `char(97)` | character to number and back |
+| `abs` `floor` `sqrt` `min` `max` `rand()` | `rand` is in 0..1 |
+| `read(path)` `write(path, text)` | nil / false when it didn't work |
+| `clock()` `sleep(seconds)` `args()` `exit(code)` | |
 
 ## repl
 
 multiline blocks, `:env` to list vars, `:quit` to leave.
+ctrl-c stops running code, at the prompt it quits.
 history appended to `~/.crisp_history`.
 
 ## files + errors
 
-`crisp prog.crisp` runs a file. parse errors carry line numbers,
-runtime errors are values like `ERROR: division by zero`.
+`crisp prog.crisp a b` runs a file, `args()` is then `["a", "b"]`.
+both kinds of errors carry line numbers:
+
+```
+parse error: line 3: expected ) after arguments, got ;
+ERROR: division by zero (line 7)
+```
+
+## tests
+
+`tests/*.txt` says what the language does, one small program per case with the
+exact output, see `tests/README.md`. [BlackBoldOS](https://github.com/XelXen/BlackBoldOS)
+has its own crisp interpreter and runs the same files.
+
 see CHANGELOG.md for history, LICENSE for MIT.

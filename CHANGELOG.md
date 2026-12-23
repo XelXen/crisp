@@ -1,5 +1,19 @@
 # changelog
 
+## 0.2.0 (2026-12-23)
+- arrays: literals, `a[i]`, `a[i] = v`, push pop slice; `s[i]` on strings
+- builtins: floor sqrt rand code char read write args sleep exit
+- runtime errors say the line, parse errors report the real mistake once
+- numbers print plainly, 1000000 instead of 1e+06; 1e5 literals; names like x1
+- no more 1M loop budget, 10000 nested calls instead of 1000
+- `!""` is true now, like `if ("")` always was
+- return/break inside an operand or argument unwind instead of leaking a value
+- assigning to a builtin's name shadows it instead of replacing it everywhere
+- input() gives nil at the end of input and no longer loses piped lines
+- fixed: two comment lines in a row, `let x;` `return;` and `;;` inside fn,
+  `if (a) > 3`, missing } accepted silently, "line 0" errors, utf-8 strings
+- tests/*.txt describe the language, BlackBoldOS runs them too
+
 ## 0.1.0 (2026-09-09)
 - functions, closures, recursion (+ depth guard)
 - while, break/continue, if/else-if

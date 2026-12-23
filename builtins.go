@@ -168,7 +168,7 @@ var builtins = map[string]func(args ...Object) Object{
 		}
 		switch v := args[0].(type) {
 		case *Str:
-			return &Number{Value: float64(utf8.RuneCountInString(v.Value))}
+			return &Number{Value: float64(len(v.Chars()))}
 		case *Array:
 			return &Number{Value: float64(len(v.Items))}
 		}
@@ -211,7 +211,7 @@ var builtins = map[string]func(args ...Object) Object{
 		}
 		switch v := args[0].(type) {
 		case *Str:
-			chars := []rune(v.Value)
+			chars := v.Chars()
 			from, to, err := sliceBounds(args[1:], len(chars))
 			if err != nil {
 				return err

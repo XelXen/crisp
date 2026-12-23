@@ -1,0 +1,19 @@
+// lines, words and characters of a file: crisp count.crisp README.md
+if (len(args()) == 0) { print("usage: count.crisp file"); exit(1); }
+let text = read(args()[0]);
+if (text == nil) { print("can't read", args()[0]); exit(1); }
+
+let lines = 0;
+let words = 0;
+let in_word = false;
+let i = 0;
+let size = len(text);
+while (i < size) {
+  let c = text[i];
+  if (c == "\n") { lines = lines + 1; }
+  let blank = c == " " || c == "\n" || c == "\t";
+  if (!blank && !in_word) { words = words + 1; }
+  in_word = !blank;
+  i = i + 1;
+}
+print(lines, "lines,", words, "words,", size, "characters");

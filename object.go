@@ -49,7 +49,19 @@ func (b *Bool) Inspect() string {
 	return "false"
 }
 
-type Str struct{ Value string }
+type Str struct {
+	Value string
+	chars []rune
+}
+
+// Chars splits the string into characters. It remembers them, so that s[i]
+// and len(s) in a loop don't walk the whole string every time.
+func (s *Str) Chars() []rune {
+	if s.chars == nil {
+		s.chars = []rune(s.Value)
+	}
+	return s.chars
+}
 
 func (s *Str) Type() ObjectType { return STRING_OBJ }
 func (s *Str) Inspect() string  { return s.Value }
