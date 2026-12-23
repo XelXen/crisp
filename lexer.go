@@ -1,5 +1,10 @@
 package main
 
+import (
+	"strconv"
+	"unicode/utf8"
+)
+
 type Lexer struct {
 	input        string
 	position     int
@@ -58,7 +63,7 @@ func (l *Lexer) scan() Token {
 			l.readChar()
 			tok = Token{Type: AND, Literal: string(ch) + string(l.ch)}
 		} else {
-			tok = newToken(ILLEGAL, l.ch)
+			tok = l.illegal()
 		}
 	case '|':
 		if l.peekChar() == '|' {
@@ -66,7 +71,7 @@ func (l *Lexer) scan() Token {
 			l.readChar()
 			tok = Token{Type: OR, Literal: string(ch) + string(l.ch)}
 		} else {
-			tok = newToken(ILLEGAL, l.ch)
+			tok = l.illegal()
 		}
 	case '!':
 		if l.peekChar() == '=' {
@@ -136,11 +141,21 @@ func (l *Lexer) scan() Token {
 			tok.Literal = l.readNumber()
 			return tok
 		} else {
-			tok = newToken(ILLEGAL, l.ch)
+			tok = l.illegal()
 		}
 	}
 	l.readChar()
 	return tok
+}
+
+// illegal is for a character that means nothing here. It takes all bytes of it, so
+// the message shows é and not half of it.
+func (l *Lexer) illegal() Token {
+	r, size := utf8.DecodeRuneInString(l.input[l.position:])
+	for ; size > 1; size-- {
+		l.readChar()
+	}
+	return Token{Type: ILLEGAL, Literal: "unexpected character " + strconv.Quote(string(r))}
 }
 
 func (l *Lexer) peekChar() byte {

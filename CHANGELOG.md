@@ -11,7 +11,8 @@
 - assigning to a builtin's name shadows it instead of replacing it everywhere
 - input() gives nil at the end of input and no longer loses piped lines
 - fixed: two comment lines in a row, `let x;` `return;` and `;;` inside fn,
-  `if (a) > 3`, missing } accepted silently, "line 0" errors, utf-8 strings
+  `if (a) > 3`, missing } accepted silently, "line 0" errors, utf-8 strings,
+  half characters in parse errors
 - tests/*.txt describe the language, BlackBoldOS runs them too
 
 ## 0.1.0 (2026-09-09)

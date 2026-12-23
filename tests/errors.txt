@@ -238,3 +238,12 @@ ERROR: division by zero (line 2)
 print([1, 2, 1 / 0]);
 ---
 ERROR: division by zero (line 1)
+=== characters that mean nothing
+print("é is fine in here");
+let a = é;
+---
+parse error: line 2: expected an expression, got unexpected character "é"
+=== half of an operator
+print(true & false);
+---
+parse error: line 1: expected ) after arguments, got unexpected character "&"

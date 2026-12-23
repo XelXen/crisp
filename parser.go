@@ -373,14 +373,9 @@ func describe(t Token) string {
 		return "number " + t.Literal
 	case STRING:
 		return "a string"
-	case ILLEGAL:
-		if len(t.Literal) > 1 {
-			return t.Literal // lexer message
-		}
-		return "unexpected character " + strconv.Quote(t.Literal)
 	}
 	if t.Literal != "" {
-		return t.Literal
+		return t.Literal // for ILLEGAL that is what the lexer has to say
 	}
 	return string(t.Type)
 }

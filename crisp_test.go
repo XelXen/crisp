@@ -230,6 +230,7 @@ func TestParseErrors(t *testing.T) {
 		"let x 5;":                "line 1: expected = after let x, got number 5",
 		"1 + ;":                   "line 1: expected an expression, got ;",
 		"let a = 1 @ 2;":          `line 1: expected an expression, got unexpected character "@"`,
+		"let a\u200b = 2;":        `line 1: expected = after let a, got unexpected character "\u200b"`,
 		"print(\"abc":             "line 1: expected an expression, got unterminated string literal",
 		"if (true) print(1);":     "line 1: expected { after if condition, got name print",
 		"fn (1) { }":              "line 1: expected a name as parameter name, got number 1",
