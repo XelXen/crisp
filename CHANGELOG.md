@@ -14,6 +14,7 @@
 - fixed: two comment lines in a row, `let x;` `return;` and `;;` inside fn,
   `if (a) > 3`, missing } accepted silently, "line 0" errors, utf-8 strings,
   half characters in parse errors
+- examples: game of life, mandelbrot, a list of notes in a file
 - tests/*.txt describe the language, BlackBoldOS runs them too
 
 ## 0.1.0 (2026-09-09)

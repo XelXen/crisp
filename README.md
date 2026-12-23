@@ -4,7 +4,7 @@ a tiny interpreted programming language written in Go (stdlib only).
 expression-oriented, curly braces, `fn` functions, closures, a repl.
 
 ```sh
-go run . examples/fib.crisp   # run a file
+go run . examples/fib.crisp   # run a file, there are more in examples/
 go run .                      # start the repl
 echo 'print(1 + 2);' | go run . -   # run what comes through a pipe
 go test ./...                 # tests

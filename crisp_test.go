@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -301,6 +303,25 @@ func TestNotMatchesTruthiness(t *testing.T) {
 	out := evalSrc(t, `str(!"") + str(!"a") + str(!0) + str(!nil) + str(!print);`)
 	if out.Inspect() != "truefalsetruetruefalse" {
 		t.Fatalf("got %s", out.Inspect())
+	}
+}
+
+// some of them wait for input or never end, so they are only parsed
+func TestExamples(t *testing.T) {
+	files, _ := filepath.Glob("examples/*.crisp")
+	if len(files) < 10 {
+		t.Fatalf("only %d examples?", len(files))
+	}
+	for _, file := range files {
+		src, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := NewParser(NewLexer(string(src)))
+		p.ParseProgram()
+		if len(p.Errors()) > 0 {
+			t.Errorf("%s: %v", file, p.Errors())
+		}
 	}
 }
 
