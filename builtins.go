@@ -3,113 +3,122 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"math"
+	"math/rand/v2"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
+// Swapped out by tests. The repl reads its lines from the same stdin, so
+// input() and the prompt never steal each other's buffered text.
+var (
+	stdin             = bufio.NewReader(os.Stdin)
+	stdout  io.Writer = os.Stdout
+	cliArgs []string
+)
+
+// defaultEnv is an empty global scope on top of the builtins.
 func defaultEnv() *Env {
 	env := NewEnv()
-	env.Set("print", &Builtin{Name: "print", Fn: func(args ...Object) Object {
-		parts := []any{}
-		for _, a := range args {
-			parts = append(parts, a.Inspect())
+	for name, fn := range builtins {
+		env.Set(name, &Builtin{Name: name, Fn: fn})
+	}
+	env.frozen = true
+	return NewEnclosed(env)
+}
+
+func errorf(format string, args ...any) *Error {
+	return &Error{Message: fmt.Sprintf(format, args...)}
+}
+
+// takes checks the argument count, reporting it like "len takes 1 arg".
+func takes(name string, n int, args []Object) *Error {
+	if len(args) == n {
+		return nil
+	}
+	plural := "s"
+	if n == 1 {
+		plural = ""
+	}
+	return errorf("%s takes %d arg%s", name, n, plural)
+}
+
+// oneNumber unpacks the argument of a number -> number builtin.
+func oneNumber(name string, args []Object) (float64, *Error) {
+	if err := takes(name, 1, args); err != nil {
+		return 0, err
+	}
+	n, ok := args[0].(*Number)
+	if !ok {
+		return 0, errorf("%s only works on numbers", name)
+	}
+	return n.Value, nil
+}
+
+// pick folds numbers with better, for min and max.
+func pick(name string, args []Object, better func(a, b float64) bool) Object {
+	if len(args) == 0 {
+		return errorf("%s needs at least 1 arg", name)
+	}
+	best := 0.0
+	for i, a := range args {
+		n, ok := a.(*Number)
+		if !ok {
+			return errorf("%s only works on numbers", name)
 		}
-		fmt.Println(parts...)
+		if i == 0 || better(n.Value, best) {
+			best = n.Value
+		}
+	}
+	return &Number{Value: best}
+}
+
+var builtins = map[string]func(args ...Object) Object{
+	"print": func(args ...Object) Object {
+		parts := make([]string, len(args))
+		for i, a := range args {
+			parts[i] = a.Inspect()
+		}
+		fmt.Fprintln(stdout, strings.Join(parts, " "))
 		return NIL_OBJ_V
-	}})
-	env.Set("type", &Builtin{Name: "type", Fn: func(args ...Object) Object {
-		if len(args) != 1 {
-			return &Error{Message: "type takes 1 arg"}
+	},
+	"input": func(args ...Object) Object {
+		if len(args) > 0 {
+			fmt.Fprint(stdout, args[0].Inspect())
+		}
+		line, err := stdin.ReadString('\n')
+		if err != nil && line == "" {
+			return NIL_OBJ_V // end of input
+		}
+		return &Str{Value: strings.TrimRight(line, "\r\n")}
+	},
+	"type": func(args ...Object) Object {
+		if err := takes("type", 1, args); err != nil {
+			return err
 		}
 		return &Str{Value: string(args[0].Type())}
-	}})
-	env.Set("abs", &Builtin{Name: "abs", Fn: func(args ...Object) Object {
-		if len(args) != 1 {
-			return &Error{Message: "abs takes 1 arg"}
-		}
-		if n, ok := args[0].(*Number); ok {
-			return &Number{Value: math.Abs(n.Value)}
-		}
-		return &Error{Message: "abs only works on numbers"}
-	}})
-	env.Set("min", &Builtin{Name: "min", Fn: func(args ...Object) Object {
-		if len(args) == 0 {
-			return &Error{Message: "min needs at least 1 arg"}
-		}
-		best, ok := args[0].(*Number)
-		if !ok {
-			return &Error{Message: "min only works on numbers"}
-		}
-		for _, a := range args[1:] {
-			n, ok := a.(*Number)
-			if !ok {
-				return &Error{Message: "min only works on numbers"}
-			}
-			if n.Value < best.Value {
-				best = n
-			}
-		}
-		return &Number{Value: best.Value}
-	}})
-	env.Set("max", &Builtin{Name: "max", Fn: func(args ...Object) Object {
-		if len(args) == 0 {
-			return &Error{Message: "max needs at least 1 arg"}
-		}
-		best, ok := args[0].(*Number)
-		if !ok {
-			return &Error{Message: "max only works on numbers"}
-		}
-		for _, a := range args[1:] {
-			n, ok := a.(*Number)
-			if !ok {
-				return &Error{Message: "max only works on numbers"}
-			}
-			if n.Value > best.Value {
-				best = n
-			}
-		}
-		return &Number{Value: best.Value}
-	}})
-	env.Set("len", &Builtin{Name: "len", Fn: func(args ...Object) Object {
-		if len(args) != 1 {
-			return &Error{Message: "len takes 1 arg"}
-		}
-		if s, ok := args[0].(*Str); ok {
-			return &Number{Value: float64(len([]rune(s.Value)))}
-		}
-		return &Error{Message: "len works on strings, got " + string(args[0].Type())}
-	}})
-	env.Set("clock", &Builtin{Name: "clock", Fn: func(args ...Object) Object {
-		return &Number{Value: float64(nowMillis()) / 1000.0}
-	}})
-	env.Set("input", &Builtin{Name: "input", Fn: func(args ...Object) Object {
-		if len(args) > 0 {
-			fmt.Print(args[0].Inspect())
-		}
-		sc := bufioNewReader()
-		line, _ := sc()
-		return &Str{Value: line}
-	}})
-	env.Set("str", &Builtin{Name: "str", Fn: func(args ...Object) Object {
-		if len(args) != 1 {
-			return &Error{Message: "str takes 1 arg"}
+	},
+	"str": func(args ...Object) Object {
+		if err := takes("str", 1, args); err != nil {
+			return err
 		}
 		return &Str{Value: args[0].Inspect()}
-	}})
-	env.Set("num", &Builtin{Name: "num", Fn: func(args ...Object) Object {
-		if len(args) != 1 {
-			return &Error{Message: "num takes 1 arg"}
+	},
+	"num": func(args ...Object) Object {
+		if err := takes("num", 1, args); err != nil {
+			return err
 		}
 		switch v := args[0].(type) {
 		case *Number:
 			return v
 		case *Str:
-			f, err := parseNum(v.Value)
-			if err != nil {
-				return &Error{Message: "cannot convert to number: " + v.Value}
+			f, ok := parseNum(v.Value)
+			if !ok {
+				return errorf("cannot convert to number: %s", v.Value)
 			}
 			return &Number{Value: f}
 		case *Bool:
@@ -118,23 +127,220 @@ func defaultEnv() *Env {
 			}
 			return &Number{Value: 0}
 		}
-		return &Error{Message: "cannot convert to number"}
-	}})
-	return env
+		return errorf("cannot convert to number")
+	},
+	"abs": func(args ...Object) Object {
+		n, err := oneNumber("abs", args)
+		if err != nil {
+			return err
+		}
+		return &Number{Value: math.Abs(n)}
+	},
+	"floor": func(args ...Object) Object {
+		n, err := oneNumber("floor", args)
+		if err != nil {
+			return err
+		}
+		return &Number{Value: math.Floor(n)}
+	},
+	"sqrt": func(args ...Object) Object {
+		n, err := oneNumber("sqrt", args)
+		if err != nil {
+			return err
+		}
+		return &Number{Value: math.Sqrt(n)}
+	},
+	"min": func(args ...Object) Object {
+		return pick("min", args, func(a, b float64) bool { return a < b })
+	},
+	"max": func(args ...Object) Object {
+		return pick("max", args, func(a, b float64) bool { return a > b })
+	},
+	"rand": func(args ...Object) Object {
+		if err := takes("rand", 0, args); err != nil {
+			return err
+		}
+		return &Number{Value: rand.Float64()}
+	},
+	"len": func(args ...Object) Object {
+		if err := takes("len", 1, args); err != nil {
+			return err
+		}
+		switch v := args[0].(type) {
+		case *Str:
+			return &Number{Value: float64(utf8.RuneCountInString(v.Value))}
+		case *Array:
+			return &Number{Value: float64(len(v.Items))}
+		}
+		return errorf("len works on strings and arrays, got %s", args[0].Type())
+	},
+	// push(a, x) adds x at the end of a and gives a back
+	"push": func(args ...Object) Object {
+		if err := takes("push", 2, args); err != nil {
+			return err
+		}
+		arr, ok := args[0].(*Array)
+		if !ok {
+			return errorf("push works on arrays, got %s", args[0].Type())
+		}
+		arr.Items = append(arr.Items, args[1])
+		return arr
+	},
+	// pop(a) removes the last item of a and gives it back, nil when empty
+	"pop": func(args ...Object) Object {
+		if err := takes("pop", 1, args); err != nil {
+			return err
+		}
+		arr, ok := args[0].(*Array)
+		if !ok {
+			return errorf("pop works on arrays, got %s", args[0].Type())
+		}
+		n := len(arr.Items)
+		if n == 0 {
+			return NIL_OBJ_V
+		}
+		last := arr.Items[n-1]
+		arr.Items = arr.Items[:n-1]
+		return last
+	},
+	// slice(x, from) or slice(x, from, to): part of a string or array, without
+	// the item at to. Positions past either end are pulled back in.
+	"slice": func(args ...Object) Object {
+		if len(args) != 2 && len(args) != 3 {
+			return errorf("slice takes 2 or 3 args")
+		}
+		switch v := args[0].(type) {
+		case *Str:
+			chars := []rune(v.Value)
+			from, to, err := sliceBounds(args[1:], len(chars))
+			if err != nil {
+				return err
+			}
+			return &Str{Value: string(chars[from:to])}
+		case *Array:
+			from, to, err := sliceBounds(args[1:], len(v.Items))
+			if err != nil {
+				return err
+			}
+			return &Array{Items: append([]Object{}, v.Items[from:to]...)}
+		}
+		return errorf("slice works on strings and arrays, got %s", args[0].Type())
+	},
+	// code("a") is 97, char(97) is "a"
+	"code": func(args ...Object) Object {
+		if err := takes("code", 1, args); err != nil {
+			return err
+		}
+		s, ok := args[0].(*Str)
+		if !ok {
+			return errorf("code works on strings, got %s", args[0].Type())
+		}
+		if s.Value == "" {
+			return errorf("code needs a character, got an empty string")
+		}
+		r, _ := utf8.DecodeRuneInString(s.Value)
+		return &Number{Value: float64(r)}
+	},
+	"char": func(args ...Object) Object {
+		n, err := oneNumber("char", args)
+		if err != nil {
+			return err
+		}
+		if n != math.Trunc(n) || n < 0 || n > utf8.MaxRune || !utf8.ValidRune(rune(n)) {
+			return errorf("char: %s is not a character code", formatNum(n))
+		}
+		return &Str{Value: string(rune(n))}
+	},
+	"clock": func(args ...Object) Object {
+		return &Number{Value: float64(time.Now().UnixMilli()) / 1000.0}
+	},
+	"sleep": func(args ...Object) Object {
+		n, err := oneNumber("sleep", args)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			time.Sleep(time.Duration(n * float64(time.Second)))
+		}
+		return NIL_OBJ_V
+	},
+	// args() is the list of words after the script name
+	"args": func(args ...Object) Object {
+		if err := takes("args", 0, args); err != nil {
+			return err
+		}
+		arr := &Array{}
+		for _, a := range cliArgs {
+			arr.Items = append(arr.Items, &Str{Value: a})
+		}
+		return arr
+	},
+	// read(path) gives the whole file as a string, nil if it can't be read
+	"read": func(args ...Object) Object {
+		if err := takes("read", 1, args); err != nil {
+			return err
+		}
+		path, ok := args[0].(*Str)
+		if !ok {
+			return errorf("read needs a file name, got %s", args[0].Type())
+		}
+		data, err := os.ReadFile(path.Value)
+		if err != nil {
+			return NIL_OBJ_V
+		}
+		return &Str{Value: string(data)}
+	},
+	// write(path, x) replaces the file with str(x), and says if it worked
+	"write": func(args ...Object) Object {
+		if err := takes("write", 2, args); err != nil {
+			return err
+		}
+		path, ok := args[0].(*Str)
+		if !ok {
+			return errorf("write needs a file name, got %s", args[0].Type())
+		}
+		return boolObj(os.WriteFile(path.Value, []byte(args[1].Inspect()), 0644) == nil)
+	},
+	"exit": func(args ...Object) Object {
+		if len(args) == 0 {
+			os.Exit(0)
+		}
+		n, err := oneNumber("exit", args)
+		if err != nil {
+			return err
+		}
+		os.Exit(int(n) & 255)
+		return nil
+	},
 }
 
-func parseNum(s string) (float64, error) {
-	return strconv.ParseFloat(strings.TrimSpace(s), 64)
-}
-
-func nowMillis() int64 {
-	return time.Now().UnixMilli()
-}
-
-func bufioNewReader() func() (string, error) {
-	r := bufio.NewReader(os.Stdin)
-	return func() (string, error) {
-		s, err := r.ReadString('\n')
-		return strings.TrimRight(s, "\r\n"), err
+// sliceBounds reads from and the optional to, clamped to 0..length.
+func sliceBounds(args []Object, length int) (int, int, *Error) {
+	bounds := [2]int{0, length}
+	for i, a := range args {
+		n, ok := a.(*Number)
+		if !ok {
+			return 0, 0, errorf("slice positions must be numbers, got %s", a.Type())
+		}
+		if n.Value != math.Trunc(n.Value) {
+			return 0, 0, errorf("slice positions must be whole numbers, got %s", n.Inspect())
+		}
+		bounds[i] = int(min(max(n.Value, 0), float64(length)))
 	}
+	return min(bounds[0], bounds[1]), bounds[1], nil
+}
+
+// parseNum accepts plain decimal numbers with an optional exponent, plus what
+// str() prints for infinity and nan.
+func parseNum(s string) (float64, bool) {
+	s = strings.TrimSpace(s)
+	switch s {
+	case "+Inf", "-Inf", "NaN":
+	default:
+		if s == "" || strings.Trim(s, "0123456789+-.eE") != "" {
+			return 0, false
+		}
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	return f, err == nil
 }

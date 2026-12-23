@@ -1,18 +1,18 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 )
 
 func StartRepl() {
-	sc := bufio.NewScanner(os.Stdin)
-	sc.Buffer(make([]byte, 1024*1024), 1024*1024)
 	env := defaultEnv()
+	catchInterrupts()
 	fmt.Println("crisp " + version + " - type :quit to exit")
 	var buf string
 	for {
@@ -21,10 +21,11 @@ func StartRepl() {
 		} else {
 			fmt.Print(".. ")
 		}
-		if !sc.Scan() {
+		line, err := stdin.ReadString('\n')
+		if err != nil && line == "" {
 			break
 		}
-		line := sc.Text()
+		line = strings.TrimRight(line, "\r\n")
 		if strings.TrimSpace(line) == ":quit" {
 			buf = ""
 			break
@@ -37,11 +38,7 @@ func StartRepl() {
 			}
 			sort.Strings(keys)
 			for _, k := range keys {
-				v := dump[k]
-				if _, ok := v.(*Builtin); ok {
-					continue
-				}
-				fmt.Printf("%s = %s\n", k, v.Inspect())
+				fmt.Printf("%s = %s\n", k, dump[k].Inspect())
 			}
 			continue
 		}
@@ -50,7 +47,7 @@ func StartRepl() {
 		}
 		buf += line + "\n"
 		saveHistory(line)
-		if openBraces(buf) > 0 {
+		if openBrackets(buf) > 0 {
 			continue
 		}
 		src := buf
@@ -58,35 +55,51 @@ func StartRepl() {
 		p := NewParser(NewLexer(src))
 		prog := p.ParseProgram()
 		if len(p.Errors()) > 0 {
-			fmt.Println("oops:", p.Errors())
+			fmt.Println("oops:", strings.Join(p.Errors(), "\n"))
 			continue
 		}
+		running.Store(true)
 		out := Eval(prog, env)
+		running.Store(false)
+		interrupted.Store(false)
 		if _, ok := out.(*Nil); !ok {
 			fmt.Println(out.Inspect())
 		}
 	}
 }
 
-func openBraces(s string) int {
+// running is true while user code executes.
+var running atomic.Bool
+
+// catchInterrupts lets ctrl-c stop runaway code without losing the session.
+// At the prompt it still quits.
+func catchInterrupts() {
+	ch := make(chan os.Signal, 1)
+	signal.Notify(ch, os.Interrupt)
+	go func() {
+		for range ch {
+			if !running.Load() {
+				fmt.Println()
+				os.Exit(130)
+			}
+			interrupted.Store(true)
+		}
+	}()
+}
+
+// openBrackets counts how many ( [ { are still waiting to be closed.
+func openBrackets(src string) int {
 	depth := 0
-	inStr := false
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c == '"' {
-			inStr = !inStr
-			continue
-		}
-		if inStr {
-			continue
-		}
-		if c == '{' {
+	for l := NewLexer(src); ; {
+		switch t := l.NextToken(); t.Type {
+		case LBRACE, LPAREN, LBRACKET:
 			depth++
-		} else if c == '}' {
+		case RBRACE, RPAREN, RBRACKET:
 			depth--
+		case EOF:
+			return depth
 		}
 	}
-	return depth
 }
 
 func histPath() string {

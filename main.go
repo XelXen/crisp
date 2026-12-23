@@ -21,11 +21,13 @@ func main() {
 		p := NewParser(NewLexer(string(data)))
 		prog := p.ParseProgram()
 		if len(p.Errors()) > 0 {
-			fmt.Println("parse errors:", p.Errors())
+			for _, e := range p.Errors() {
+				fmt.Println("parse error:", e)
+			}
 			os.Exit(1)
 		}
-		env := defaultEnv()
-		out := Eval(prog, env)
+		cliArgs = os.Args[2:]
+		out := Eval(prog, defaultEnv())
 		if e, ok := out.(*Error); ok {
 			fmt.Println(e.Inspect())
 			os.Exit(1)
